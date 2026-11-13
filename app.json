@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "PokeTeam",
+    "slug": "poketeam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "poketeam",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/images/logo-red.png",
+    "android": {
+      "package": "com.academico.poketeam",
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/logo-red.png"
+    },
+    "plugins": ["expo-router", "expo-font"],
+    "experiments": { "typedRoutes": true }
+  }
+}
