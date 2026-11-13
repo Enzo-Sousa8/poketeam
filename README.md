@@ -2,7 +2,7 @@
 
 Aplicativo mobile acadêmico para montar, organizar e consultar times de Pokémon. Esta entrega contém o **código-fonte do front-end**, desenvolvido com React Native, Expo e TypeScript. Não é um APK.
 
-O projeto foi criado no ambiente de trabalho em nuvem conectado a esta conversa. Ele não foi copiado para uma pasta do seu computador; baixe e extraia a entrega para executá-lo localmente.
+O projeto foi criado no ambiente de trabalho em nuvem conectado a esta conversa. Ele não foi copiado para uma pasta do seu computador; clone o repositório ou baixe e extraia o ZIP para executá-lo localmente.
 
 ## Funcionalidades
 
@@ -88,7 +88,7 @@ poketeam/
 │   ├── fonts/                     # Fontes locais e licenças
 │   └── images/                    # Logos, Pokémon, ícones e fundo
 ├── app.json
-├── expo-env.d.ts
+├── expo-env.d.ts                  # Gerado pelo Expo; não versionado
 ├── package.json
 ├── package-lock.json
 ├── tsconfig.json
@@ -122,7 +122,15 @@ A estilização usa exclusivamente `StyleSheet` e propriedades nativas. As anima
 ## Executar no Android
 
 1. Instale **Node.js 22 LTS a partir de 22.13.0** ou **Node.js 24 LTS a partir de 24.3.0**, com npm. São faixas compatíveis com o requisito de engine do React Native 0.88.1 (`^22.13.0 || ^24.3.0 || >=26.0.0`).
-2. Baixe e extraia o projeto. No terminal, entre na pasta que contém `package.json`.
+2. Instale o Git e autentique-se no GitHub com uma conta que tenha acesso ao repositório privado. No terminal, clone o projeto e entre na pasta:
+
+```bash
+git clone https://github.com/Enzo-Sousa8/poketeam.git
+cd poketeam
+```
+
+   Como alternativa, entre no [repositório no GitHub](https://github.com/Enzo-Sousa8/poketeam), autenticado com uma conta que tenha acesso, e use **Code > Download ZIP**. Extraia o arquivo e abra no terminal a pasta que contém `package.json`.
+
 3. Instale as versões do arquivo de lock e inicie o Expo:
 
 ```bash
