@@ -155,6 +155,22 @@ Para a prévia web opcional:
 npm run web
 ```
 
+### Se aparecer a tela “Expo Starter”
+
+O PokeTeam usa as rotas de `app/`. O template do Expo usa `src/app/`, que tem prioridade na detecção automática do Router. Para evitar que arquivos de um template anterior substituam as telas do PokeTeam, o plugin `expo-router` está configurado com `root: "./app"` em `app.json`.
+
+Pare o servidor com **Ctrl+C**. Dentro da pasta clonada do PokeTeam, atualize e reinicie:
+
+```bash
+git pull --ff-only
+npm ci
+npx expo start --clear --go
+```
+
+No terminal, a linha `Starting project at ...` deve indicar a pasta do PokeTeam. Abra o QR code atual no Expo Go ou pressione **W** para abrir a prévia web na porta desse servidor. A primeira tela deve mostrar **PokeTeam** e **Entrar / Criar**.
+
+Não é necessário apagar uma pasta `src/` existente. Se o servidor estiver apontando para outro projeto, entre na pasta que contém o `package.json` com `"name": "poketeam"` e o `app.json` atualizado antes de iniciar.
+
 ### Gerar um APK localmente — opcional
 
 A entrega é o projeto-fonte. Para gerar um aplicativo Android nativo, tenha Android Studio, Android SDK e o JDK compatível com o Gradle do projeto gerado; use o JDK fornecido pelo Android Studio conforme sua configuração. Em uma cópia local do projeto, execute:
