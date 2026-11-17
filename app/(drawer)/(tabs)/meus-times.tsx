@@ -1,6 +1,8 @@
+import { useState } from "react";
 import {
   Image,
   ImageBackground,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,13 +11,21 @@ import {
 import { BrandHeader } from "@/components/BrandHeader";
 import { Screen } from "@/components/Screen";
 import { TeamCard } from "@/components/TeamCard";
+import { RequestStatus } from "@/components/RequestStatus";
 import { colors, fonts } from "@/constants/theme";
 import { useDesign } from "@/hooks/useDesign";
-import { useAppState } from "@/hooks/useAppState";
+import { errorMessage, useAppState } from "@/hooks/useAppState";
 
 export default function MeusTimes() {
   const { scale: s } = useDesign();
-  const { teams, removeTeam } = useAppState();
+  const { email, teams, removeTeam, removingIds, teamsLoading, teamsError, refreshTeams } = useAppState();
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  async function remove(id: string) {
+    setRemoveError(null);
+    try { await removeTeam(id); }
+    catch (error) { setRemoveError(errorMessage(error)); }
+  }
   return (
     <Screen>
       <BrandHeader />
@@ -25,6 +35,7 @@ export default function MeusTimes() {
         style={{ flex: 1 }}
       >
         <ScrollView
+          refreshControl={<RefreshControl refreshing={teamsLoading} onRefresh={() => void refreshTeams()} />}
           contentContainerStyle={{
             paddingHorizontal: 30 * s,
             paddingTop: 17 * s,
@@ -44,6 +55,9 @@ export default function MeusTimes() {
               style={{ width: 166 * s, height: 166 * s }}
             />
           </View>
+          <Text style={{ marginTop: 12 * s, textAlign: "center", fontFamily: fonts.regular, color: colors.text }}>
+            {email}
+          </Text>
           <View
             style={[
               styles.teams,
@@ -70,6 +84,17 @@ export default function MeusTimes() {
             >
               Meus times
             </Text>
+            <RequestStatus
+              loading={teamsLoading && teams.length === 0}
+              error={teamsError}
+              onRetry={() => void refreshTeams()}
+            />
+            <RequestStatus error={removeError} />
+            {!teamsLoading && !teamsError && teams.length === 0 && (
+              <Text style={{ paddingHorizontal: 15 * s, paddingBottom: 16 * s, fontFamily: fonts.regular, color: colors.text }}>
+                Você ainda não tem times salvos. Monte seu primeiro time na aba Montar times.
+              </Text>
+            )}
             {teams.map((team, index) => (
               <View
                 key={team.id}
@@ -80,7 +105,8 @@ export default function MeusTimes() {
                   members={team.members}
                   scale={s}
                   variant="saved"
-                  onRemove={() => removeTeam(team.id)}
+                  removing={removingIds.includes(team.id)}
+                  onRemove={() => void remove(team.id)}
                 />
               </View>
             ))}

@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppStateProvider } from "@/hooks/useAppState";
+import { SessionGate } from "@/components/SessionGate";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -32,21 +33,23 @@ export default function RootLayout() {
             edges={["top", "bottom", "left", "right"]}
           >
             <View style={styles.frame}>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: "#fff" },
-                  animation: "fade",
-                }}
-              >
-                <Stack.Screen name="index" />
-                <Stack.Screen name="(drawer)" />
-                <Stack.Screen
-                  name="sobre"
-                  options={{ animation: "slide_from_right" }}
-                />
-                <Stack.Screen name="+not-found" />
-              </Stack>
+              <SessionGate>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: "#fff" },
+                    animation: "fade",
+                  }}
+                >
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(drawer)" />
+                  <Stack.Screen
+                    name="sobre"
+                    options={{ animation: "slide_from_right" }}
+                  />
+                  <Stack.Screen name="+not-found" />
+                </Stack>
+              </SessionGate>
             </View>
           </SafeAreaView>
         </AppStateProvider>

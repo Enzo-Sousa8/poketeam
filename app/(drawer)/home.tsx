@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import {
   Image,
   Pressable,
@@ -9,13 +10,32 @@ import {
 import { router, useNavigation } from "expo-router";
 import { colors, fonts } from "@/constants/theme";
 import { useDesign } from "@/hooks/useDesign";
-import { useAppState } from "@/hooks/useAppState";
+import { errorMessage, useAppState } from "@/hooks/useAppState";
 import { Screen } from "@/components/Screen";
+import { RequestStatus } from "@/components/RequestStatus";
 
 export default function Home() {
   const { scale: s, height } = useDesign();
   const navigation = useNavigation();
   const { signOut } = useAppState();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const signingOutRef = useRef(false);
+  async function leave() {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(errorMessage(error));
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }
   return (
     <Screen>
       <ScrollView
@@ -27,6 +47,7 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Abrir menu lateral"
+          disabled={signingOut}
           onPress={() => navigation.dispatch({ type: "OPEN_DRAWER" })}
           style={{ marginTop: 53 * s }}
         >
@@ -38,6 +59,7 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sobre o PokeTeam"
+          disabled={signingOut}
           onPress={() => router.push("/sobre")}
         >
           <Text
@@ -53,6 +75,7 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Times"
+          disabled={signingOut}
           onPress={() => router.push("/times")}
           style={({ pressed }) => [
             styles.action,
@@ -84,6 +107,7 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Criar"
+          disabled={signingOut}
           onPress={() => router.push("/criar")}
           style={({ pressed }) => [
             styles.action,
@@ -115,14 +139,14 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sair"
-          onPress={() => {
-            signOut();
-            router.replace("/");
-          }}
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          disabled={signingOut}
+          onPress={() => void leave()}
           style={{ marginTop: 79 * s, minHeight: 48 }}
         >
-          <Text style={[styles.exit, { fontSize: 36.42 * s }]}>Sair</Text>
+          <Text style={[styles.exit, { fontSize: 36.42 * s }]}>{signingOut ? "Saindo..." : "Sair"}</Text>
         </Pressable>
+        <RequestStatus loading={signingOut} error={signOutError} />
       </ScrollView>
     </Screen>
   );

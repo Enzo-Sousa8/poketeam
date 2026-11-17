@@ -17,7 +17,7 @@ export interface Pokemon {
   image: ImageSourcePropType;
 }
 
-// Bundled assets keep this demonstration independent of remote services.
+// Images remain bundled while the API supplies the searchable catalogue.
 export const pokemonById: Record<PokemonId, Pokemon> = {
   landorus: {
     id: "landorus",
@@ -74,6 +74,3 @@ export const initialMembers: PokemonId[] = [
   "buzzwole",
   "rillaboom",
 ];
-
-// These same three options stay visible even when the search field is edited.
-export const suggestions: PokemonId[] = ["pikachu", "golem", "gengar"];

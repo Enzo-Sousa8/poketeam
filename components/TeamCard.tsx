@@ -30,6 +30,7 @@ export type TeamCardProps = {
   scale?: number;
   variant?: "saved" | "catalogue" | "builder";
   onRemove?: () => void;
+  removing?: boolean;
   selectedSlot?: number;
   onSelectSlot?: (index: number) => void;
   onSwap?: (from: number, to: number) => void;
@@ -187,6 +188,7 @@ export function TeamCard({
   scale = 1,
   variant = "catalogue",
   onRemove,
+  removing = false,
   selectedSlot,
   onSelectSlot,
   onSwap,
@@ -242,7 +244,9 @@ export function TeamCard({
       {onRemove ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Remover este time"
+          accessibilityLabel={removing ? "Removendo este time" : "Remover este time"}
+          accessibilityState={{ disabled: removing, busy: removing }}
+          disabled={removing}
           onPress={onRemove}
           hitSlop={{ top: 5, bottom: 5 }}
           style={({ pressed }) => [
@@ -254,7 +258,7 @@ export function TeamCard({
               height: 34 * scale,
               borderRadius: 20 * scale,
               borderWidth: 4 * scale,
-              opacity: pressed ? 0.75 : 1,
+              opacity: removing || pressed ? 0.75 : 1,
             },
           ]}
         >
@@ -267,7 +271,7 @@ export function TeamCard({
               },
             ]}
           >
-            REMOVER
+            {removing ? "REMOVENDO" : "REMOVER"}
           </Text>
         </Pressable>
       ) : null}

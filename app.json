@@ -17,7 +17,18 @@
       "output": "single",
       "favicon": "./assets/images/logo-red.png"
     },
-    "plugins": [["expo-router", { "root": "./app" }], "expo-font"],
-    "experiments": { "typedRoutes": true }
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "root": "./app"
+        }
+      ],
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
   Keyboard,
@@ -15,10 +15,12 @@ import { router } from "expo-router";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Screen } from "@/components/Screen";
 import { TeamCard } from "@/components/TeamCard";
+import { RequestStatus } from "@/components/RequestStatus";
 import { colors, fonts } from "@/constants/theme";
-import { pokemonById, suggestions } from "@/data/pokemon";
+import { pokemonById, type PokemonId } from "@/data/pokemon";
 import { useDesign } from "@/hooks/useDesign";
-import { useAppState } from "@/hooks/useAppState";
+import { errorMessage, useAppState } from "@/hooks/useAppState";
+import { api } from "@/services/api";
 
 export default function Criar() {
   const { scale: s } = useDesign();
@@ -29,8 +31,44 @@ export default function Criar() {
     replaceSelected,
     swapMembers,
     saveDraft,
+    saving,
   } = useAppState();
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<{ id: PokemonId; name: string }[]>([]);
+  const [searchLoading, setSearchLoading] = useState(true);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    setSearchLoading(true);
+    setSearchError(null);
+    setResults([]);
+    const timer = setTimeout(() => {
+      api.searchPokemon(query, controller.signal)
+        .then(({ pokemon }) => { if (active) setResults(pokemon); })
+        .catch((error: unknown) => { if (active) setSearchError(errorMessage(error)); })
+        .finally(() => { if (active) setSearchLoading(false); });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchAttempt]);
+
+  async function save() {
+    Keyboard.dismiss();
+    setSaveError(null);
+    try {
+      await saveDraft();
+      router.navigate("/meus-times");
+    } catch (error) {
+      setSaveError(errorMessage(error));
+    }
+  }
   return (
     <Screen>
       <BrandHeader tone="yellow" />
@@ -56,12 +94,20 @@ export default function Criar() {
           />
           <View style={{ marginHorizontal: 12 * s, marginTop: 60 * s }}>
             <TextInput
-              accessibilityLabel="Pesquisar Pokémon, campo demonstrativo"
-              accessibilityHint="A pesquisa não aplica filtros nesta etapa"
+              accessibilityLabel="Pesquisar Pokémon"
+              accessibilityHint="Filtra os Pokémon disponíveis pelo nome"
               placeholder="Pesquisar..."
               placeholderTextColor="#000"
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(value) => {
+                setQuery(value);
+                setResults([]);
+                setSearchLoading(true);
+                setSearchError(null);
+              }}
+              maxLength={100}
+              autoCapitalize="none"
+              autoCorrect={false}
               style={[
                 styles.search,
                 {
@@ -73,7 +119,17 @@ export default function Criar() {
               ]}
             />
             <View style={{ marginHorizontal: 12 * s }}>
-              {suggestions.map((id) => (
+              <RequestStatus
+                loading={searchLoading}
+                error={searchError}
+                onRetry={() => setSearchAttempt((attempt) => attempt + 1)}
+              />
+              {!searchLoading && !searchError && results.length === 0 && (
+                <Text style={{ paddingVertical: 16, fontFamily: fonts.regular, color: colors.text }}>
+                  Nenhum Pokémon encontrado.
+                </Text>
+              )}
+              {results.map(({ id, name }) => (
                 <Pressable
                   key={id}
                   accessibilityRole="button"
@@ -102,7 +158,7 @@ export default function Criar() {
                       color: colors.text,
                     }}
                   >
-                    {pokemonById[id].name}
+                    {name}
                   </Text>
                 </Pressable>
               ))}
@@ -110,12 +166,10 @@ export default function Criar() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Salvar time"
-            onPress={() => {
-              Keyboard.dismiss();
-              saveDraft();
-              router.navigate("/meus-times");
-            }}
+            accessibilityLabel={saving ? "Salvando time" : "Salvar time"}
+            accessibilityState={{ disabled: saving, busy: saving }}
+            disabled={saving}
+            onPress={save}
             style={({ pressed }) => [
               styles.save,
               {
@@ -123,20 +177,21 @@ export default function Criar() {
                 width: 127 * s,
                 height: 47 * s,
                 borderRadius: 20 * s,
-                opacity: pressed ? 0.75 : 1,
+                opacity: saving || pressed ? 0.75 : 1,
               },
             ]}
           >
             <Text
               style={{
                 fontFamily: fonts.regular,
-                fontSize: 27.7 * s,
+                fontSize: (saving ? 18 : 27.7) * s,
                 color: colors.white,
               }}
             >
-              Salvar
+              {saving ? "Salvando..." : "Salvar"}
             </Text>
           </Pressable>
+          <RequestStatus error={saveError} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

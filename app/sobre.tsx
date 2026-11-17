@@ -37,9 +37,9 @@ export default function Sobre() {
           Crie, organize e consulte seus times de Pokémon.
         </Text>
         <Text style={[styles.copy, { fontSize: 17 * s, marginTop: 20 * s }]}>
-          Projeto acadêmico — etapa 1: interface mobile. Os times e o acesso são
-          demonstrativos. As alterações ficam apenas na memória e são
-          reiniciadas ao sair ou fechar o aplicativo.
+          Projeto acadêmico com cadastro e acesso por email e senha. Seus times
+          salvos ficam associados à sua conta e continuam disponíveis depois de
+          sair ou fechar o aplicativo. O catálogo reúne exemplos do protótipo.
         </Text>
         <Pressable
           accessibilityRole="button"

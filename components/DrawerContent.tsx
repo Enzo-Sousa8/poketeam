@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import {
   Image,
   Pressable,
@@ -12,12 +13,32 @@ import {
 } from "expo-router/drawer";
 import { router } from "expo-router";
 import { colors, fonts } from "@/constants/theme";
-import { useAppState } from "@/hooks/useAppState";
+import { errorMessage, useAppState } from "@/hooks/useAppState";
 import { useDesign } from "@/hooks/useDesign";
+import { RequestStatus } from "@/components/RequestStatus";
 
 export function DrawerContent({ navigation }: DrawerContentComponentProps) {
   const { scale: s } = useDesign();
   const { signOut } = useAppState();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const signingOutRef = useRef(false);
+  async function leave() {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+      navigation.closeDrawer();
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(errorMessage(error));
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }
   const open = useDrawerStatus() === "open";
   const links = [
     { label: "Perfil", href: "/meus-times" },
@@ -35,6 +56,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sobre o PokeTeam"
+        disabled={signingOut}
         onPress={() => {
           navigation.closeDrawer();
           router.push("/sobre");
@@ -65,6 +87,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
           <Pressable
             key={href}
             accessibilityRole="button"
+            disabled={signingOut}
             onPress={() => {
               navigation.closeDrawer();
               router.navigate(href);
@@ -75,14 +98,13 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
           </Pressable>
         ))}
       </ScrollView>
+      <RequestStatus loading={signingOut} error={signOutError} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sair"
-        onPress={() => {
-          navigation.closeDrawer();
-          signOut();
-          router.replace("/");
-        }}
+        accessibilityState={{ disabled: signingOut, busy: signingOut }}
+        disabled={signingOut}
+        onPress={() => void leave()}
         style={{
           alignSelf: "center",
           marginBottom: 30 * s,
@@ -90,7 +112,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
           justifyContent: "center",
         }}
       >
-        <Text style={[styles.exit, { fontSize: 32 * s }]}>Sair</Text>
+        <Text style={[styles.exit, { fontSize: 32 * s }]}>{signingOut ? "Saindo..." : "Sair"}</Text>
       </Pressable>
     </View>
   );

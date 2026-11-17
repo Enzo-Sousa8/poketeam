@@ -1,234 +1,224 @@
 # PokeTeam
 
-Aplicativo mobile acadêmico para montar, organizar e consultar times de Pokémon. Esta entrega contém o **código-fonte do front-end**, desenvolvido com React Native, Expo e TypeScript. Não é um APK.
-
-O projeto foi criado no ambiente de trabalho em nuvem conectado a esta conversa. Ele não foi copiado para uma pasta do seu computador; clone o repositório ou baixe e extraia o ZIP para executá-lo localmente.
+Aplicativo acadêmico para montar, organizar e consultar times de Pokémon, com **front-end Expo / React Native / TypeScript** e **API Node.js / Express / SQLite**. Esta entrega é o código-fonte; não inclui APK nem hospedagem do servidor.
 
 ## Funcionalidades
 
-- Entrada demonstrativa com os campos de email e senha do protótipo. O botão Entrar aceita valores preenchidos e abre a página inicial; não verifica uma conta real.
-- Página inicial com Times, Criar e Sair.
-- Menu lateral com Perfil, Home, Times, Criar e Sair. Toque na Pokébola do cabeçalho para abrir o menu ou use o gesto lateral.
-- Perfil e Meus times, com times fictícios iniciais e remoção individual pelo botão REMOVER.
-- Catálogo rolável com Times Populares e Times Anti-Meta, reproduzindo os grupos de Pokémon do PDF.
-- Montagem com seis posições: toque numa posição e depois em Pikachu, Golem ou Gengar para substituir seu integrante.
-- Reordenação por gesto: segure um integrante por aproximadamente 250 ms e arraste até outra posição. As duas posições são trocadas.
-- Alternativa com leitor de tela: as ações de acessibilidade de cada integrante permitem mover para a posição anterior ou seguinte.
-- Salvar inclui uma cópia do time em Meus times e navega para essa página.
-- Animação discreta de entrada com `Animated.View` e feedback de movimento durante o arraste. A animação de entrada respeita a preferência de movimento reduzido do sistema.
-- Página Sobre e tratamento de rotas desconhecidas com `+not-found.tsx`.
+- Cadastro e login com email e senha, sem contas ou credenciais demonstrativas pré-cadastradas.
+- Sessão restaurada ao reabrir o app: token no SecureStore no Android/iOS e em `localStorage` na prévia web.
+- Cada conta começa sem times. Salvar e remover atualiza o SQLite; sair ou fechar o app preserva os times salvos.
+- Montagem com seis posições, substituição de Pokémon e troca de posições por arraste. As ações de acessibilidade também permitem mover integrantes.
+- Pesquisa pela API entre os nove Pokémon com imagens incluídas no projeto.
+- Catálogo de Times Populares e Anti-Meta servido pela API. São exemplos curados do protótipo, não um ranking calculado de partidas reais.
+- Menu lateral, abas, perfil, página Sobre e tratamento de rotas desconhecidas.
 
-Os dados ficam somente no estado React. Sair reinicia a sessão, os times e a montagem; reiniciar o aplicativo também perde as alterações. Os personagens, ícones e fontes são arquivos locais. Não há Firebase, autenticação real, banco de dados, chamadas de API, integração externa ou persistência. O campo Pesquisar é um `TextInput` demonstrativo: aceita texto, mas não pesquisa nem filtra a lista.
+Os nove Pokémon disponíveis são Landorus, Incineroar, Tornadus, Machamp, Buzzwole, Rillaboom, Pikachu, Golem e Gengar. As imagens e fontes são locais. O projeto não consulta a PokéAPI durante o uso.
 
-## Referência visual e decisões necessárias
+## Requisitos
 
-A referência utilizada foi o PDF fornecido, **Login Page Wireframe Mobile UI Prototype.pdf**, com oito páginas e proporção equivalente a 414 × 896. O link do Canva redirecionou para uma tela de login, por isso o PDF serviu como referência acessível. Foram preservados a identidade visual, os recursos gráficos, as fontes Poppins e Open Sans, as cores, os agrupamentos e os controles existentes.
+- **Node.js 22 LTS a partir de 22.13.0 ou Node.js 24 LTS a partir de 24.3.0**, com npm. Essas versões atendem ao React Native 0.88.1 e ao módulo nativo `node:sqlite` usado pelo servidor.
+- Git e acesso ao repositório privado no GitHub.
+- Para celular: Expo Go compatível com o SDK 58, com celular e computador na mesma rede Wi-Fi.
 
-As páginas 5 e 6 do PDF representam duas posições de rolagem de um mesmo catálogo. Elas foram implementadas em uma única página, mantendo cabeçalho e barra inferior fixos.
+O SQLite faz parte do Node.js; não é necessário instalar um servidor de banco de dados, Firebase ou um serviço externo. Algumas versões do Node exibem um aviso de recurso experimental para `node:sqlite`.
 
-O pedido exige uma página Sobre, mas o PDF não inclui seu desenho. Essa página reutiliza a marca, a tipografia e a paleta existentes. Ela é acessada tocando no texto **PokeTeam** no cabeçalho, na página inicial ou no menu lateral, sem acrescentar um item ao menu. Perfil continua levando à página com avatar e Meus times. A Pokébola central da barra inferior retorna à página inicial.
+## Instalar e configurar
 
-A interface usa áreas seguras, rolagem e ajuste para o teclado. As dimensões do protótipo são adaptadas à largura da tela, com limite para telas grandes.
-
-## Páginas e navegação
-
-| Rota | Página/estado |
-| --- | --- |
-| `/` | Login — Entrar / Criar |
-| `/home` | Página inicial |
-| `/meus-times` | Perfil e Meus times |
-| `/times` | Times Populares e Times Anti-Meta |
-| `/criar` | Montagem e organização do time |
-| `/sobre` | Sobre o PokeTeam |
-| Rota inexistente | Página 404, por `+not-found.tsx` |
-| Menu lateral aberto | Estado do Drawer sobre a página atual |
-
-Os três tipos de navegação fazem parte da arquitetura real do Expo Router:
-
-- **Stack**, em `app/_layout.tsx`: controla login, área principal, Sobre e rotas desconhecidas. Sobre abre sobre a área atual e permite voltar.
-- **Drawer**, em `app/(drawer)/_layout.tsx`: reúne a página inicial e a área de times, usando `expo-router/drawer`. Seu conteúdo personalizado usa os itens do protótipo.
-- **Tabs**, em `app/(drawer)/(tabs)/_layout.tsx`: mantém catálogo, Meus times e montagem na área de times, usando `expo-router/js-tabs`. A barra personalizada exibe os controles previstos no PDF: Times montados, Pokébola central e Montar times. O catálogo é alcançado pelo botão Times da página inicial ou pelo menu lateral.
-
-Os nomes entre parênteses organizam os navegadores e não aparecem nos endereços das páginas.
-
-No SDK 58, o Expo Router inclui sua infraestrutura de navegação, inclusive o Drawer. O projeto não declara dependências diretas de React Navigation.
-
-## Estrutura de pastas
-
-```text
-poketeam/
-├── app/
-│   ├── _layout.tsx                # Stack, fontes, safe areas e estado local
-│   ├── index.tsx                  # Login
-│   ├── sobre.tsx
-│   ├── +not-found.tsx
-│   └── (drawer)/
-│       ├── _layout.tsx            # Drawer
-│       ├── home.tsx
-│       └── (tabs)/
-│           ├── _layout.tsx        # Tabs
-│           ├── times.tsx
-│           ├── meus-times.tsx
-│           └── criar.tsx
-├── components/
-│   ├── BrandHeader.tsx
-│   ├── BottomNavigation.tsx
-│   ├── DrawerContent.tsx
-│   ├── TeamCard.tsx               # Card e posições reutilizáveis; gestos
-│   └── Screen.tsx                 # Animated.View de entrada
-├── constants/
-│   └── theme.ts                   # Cores e nomes das fontes
-├── data/
-│   ├── pokemon.ts                 # Catálogo local e recursos gráficos
-│   └── teams.ts                   # Times fictícios e funções de manipulação
-├── hooks/
-│   ├── useAppState.tsx            # Contexto/reducer em memória
-│   └── useDesign.ts               # Escala e área disponível da tela
-├── assets/
-│   ├── fonts/                     # Fontes locais e licenças
-│   └── images/                    # Logos, Pokémon, ícones e fundo
-├── app.json
-├── expo-env.d.ts                  # Gerado pelo Expo; não versionado
-├── package.json
-├── package-lock.json
-├── tsconfig.json
-└── README.md
-```
-
-As funções de adicionar/remover times, substituir integrantes e trocar posições ficam em `data/teams.ts`. O contexto de `hooks/useAppState.tsx` conecta essas operações às telas. Esse é o ponto de integração para uma futura fonte de dados, sem introduzir o back-end nesta etapa.
-
-## Bibliotecas
-
-Versões registradas no `package-lock.json` desta entrega:
-
-| Biblioteca | Versão | Uso |
-| --- | --- | --- |
-| Expo | 58.0.25 — SDK 58 | Ambiente de desenvolvimento e execução |
-| React / React Native | 19.3.0 / 0.88.1 | Interface nativa e estado |
-| TypeScript | 6.0.3 | Tipagem estática |
-| Expo Router | 58.0.31 | Rotas Stack, Tabs e Drawer |
-| React Native Gesture Handler | 3.3.0 | Arraste dos integrantes e suporte ao drawer |
-| React Native Reanimated / Worklets | 4.7.1 / 0.13.0 | Dependências nativas da navegação lateral |
-| React Native Safe Area Context | 5.11.1 | Áreas seguras |
-| React Native Screens | 4.30.1 | Infraestrutura de navegação |
-| Expo Font | 58.0.12 | Carregamento de fontes locais |
-| Expo Splash Screen / Status Bar | 58.0.14 / 58.0.5 | Inicialização e barra de status |
-| Expo Constants / Linking | 58.0.16 / 58.0.17 | Infraestrutura do Expo Router |
-| React Native Web / React DOM | 0.21.4 / 19.3.0 | Prévia e validação no navegador |
-| Expo Metro Runtime | 58.0.17 | Execução da prévia web |
-
-A estilização usa exclusivamente `StyleSheet` e propriedades nativas. As animações da interface usam `Animated` do React Native; não há biblioteca adicional de estilos.
-
-## Executar no Android
-
-1. Instale **Node.js 22 LTS a partir de 22.13.0** ou **Node.js 24 LTS a partir de 24.3.0**, com npm. São faixas compatíveis com o requisito de engine do React Native 0.88.1 (`^22.13.0 || ^24.3.0 || >=26.0.0`).
-2. Instale o Git e autentique-se no GitHub com uma conta que tenha acesso ao repositório privado. No terminal, clone o projeto e entre na pasta:
+Clone o repositório e instale as dependências do app e da API:
 
 ```bash
 git clone https://github.com/Enzo-Sousa8/poketeam.git
 cd poketeam
+npm ci
+npm run server:install
 ```
 
-   Como alternativa, entre no [repositório no GitHub](https://github.com/Enzo-Sousa8/poketeam), autenticado com uma conta que tenha acesso, e use **Code > Download ZIP**. Extraia o arquivo e abra no terminal a pasta que contém `package.json`.
-
-3. Instale as versões do arquivo de lock e inicie o Expo:
+Copie os arquivos de exemplo:
 
 ```bash
-npm ci
+cp .env.example .env
+cp server/.env.example server/.env
+```
+
+No Windows, também é possível fazer as cópias pelo Explorador de Arquivos. No PowerShell, use `Copy-Item .env.example .env` e `Copy-Item server/.env.example server/.env`.
+
+### Endereço da API no app
+
+No arquivo `.env` da raiz, configure o endereço que o dispositivo consegue acessar, incluindo `/api`:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://192.168.1.10:3000/api
+```
+
+Substitua `192.168.1.10` pelo IPv4 do computador que executa a API. Esse endereço é apenas um exemplo.
+
+| Onde o app está rodando | URL da API |
+| --- | --- |
+| Celular físico / Expo Go | `http://IP_DO_COMPUTADOR:3000/api` |
+| Emulador Android do Android Studio | `http://10.0.2.2:3000/api` |
+| Navegador no mesmo computador da API | `http://localhost:3000/api` |
+| Simulador iOS no mesmo Mac da API | `http://localhost:3000/api` |
+
+Sem a variável, o cliente usa `10.0.2.2` no Android e `localhost` nas demais plataformas. **No celular físico, configure o IP do computador**: `localhost` aponta para o próprio aparelho.
+
+As variáveis `EXPO_PUBLIC_*` são incluídas no app e não são secretas. Nunca coloque senhas, tokens ou credenciais de banco nelas. Reinicie o Expo após alterar `.env`.
+
+### Configuração da API
+
+O arquivo `server/.env` permite configurar:
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `PORT` | `3000` | Porta HTTP da API |
+| `HOST` | `0.0.0.0` | Interface em que o servidor aceita conexões |
+| `DATABASE_PATH` | `server/data/poketeam.sqlite` | Arquivo SQLite; caminhos relativos são resolvidos a partir de `server/` |
+| `CORS_ORIGINS` | `http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006` | Origens web permitidas, separadas por vírgula |
+
+Para abrir a prévia web por um endereço da rede, acrescente sua origem exata a `CORS_ORIGINS`, por exemplo `http://192.168.1.10:8081`. Se o Expo escolher outra porta, ajuste a origem. O cliente nativo do Expo Go não depende de CORS.
+
+O servidor cria o banco e as tabelas na primeira execução. O arquivo SQLite e os arquivos `.env` ficam fora do Git. Os arquivos `.env.example` são apenas modelos, sem segredos.
+
+## Executar
+
+Mantenha dois terminais abertos na raiz do projeto.
+
+**Terminal 1 — API:**
+
+```bash
+npm run server
+```
+
+Para reiniciar automaticamente após mudanças no servidor:
+
+```bash
+npm run server:dev
+```
+
+**Terminal 2 — Expo:**
+
+```bash
 npx expo start
 ```
 
-4. Instale no Android uma versão do **Expo Go compatível com o SDK 58**. Conecte celular e computador à mesma rede e abra o QR code mostrado no terminal pelo Expo Go.
-5. Na tela de login, use os dados demonstrativos já preenchidos ou preencha email e senha, depois toque em Entrar.
+Abra o QR code no Expo Go. Na tela inicial, escolha **Criar conta**, informe seu email e uma senha válida e, depois, monte e salve seu primeiro time. Para entrar novamente, use a mesma conta.
 
-Para executar em um emulador, instale Android Studio, configure um dispositivo virtual, inicie o emulador e execute:
+Para executar no emulador Android ou abrir a prévia web, use respectivamente:
 
 ```bash
 npm run android
-```
-
-O comando abre o projeto no Expo Go do emulador. Não é necessário configurar Firebase, credenciais ou variáveis de ambiente.
-
-Para a prévia web opcional:
-
-```bash
 npm run web
 ```
 
-### Se aparecer a tela “Expo Starter”
+Confira a saúde da API abrindo `http://localhost:3000/api/health` no computador do servidor. A resposta deve ser `{"status":"ok"}`.
 
-O PokeTeam usa as rotas de `app/`. O template do Expo usa `src/app/`, que tem prioridade na detecção automática do Router. Para evitar que arquivos de um template anterior substituam as telas do PokeTeam, o plugin `expo-router` está configurado com `root: "./app"` em `app.json`.
+### Problemas de conexão
 
-Pare o servidor com **Ctrl+C**. Dentro da pasta clonada do PokeTeam, atualize e reinicie:
+- **O celular não acessa a API:** confira o IPv4 em `.env`, a conexão na mesma rede, o servidor em execução e a liberação da porta 3000 no firewall. Tente abrir `http://IP_DO_COMPUTADOR:3000/api/health` no navegador do celular.
+- **O Expo funciona com túnel, mas a API não:** o túnel do Expo disponibiliza o bundle do app, não a porta da API. O aparelho ainda precisa alcançar o endereço de `EXPO_PUBLIC_API_URL`.
+- **Erro de CORS na web:** inclua em `CORS_ORIGINS` a origem do navegador, com protocolo e porta, e reinicie a API.
+- **Aparece “Expo Starter”:** execute os comandos na pasta cujo `package.json` tem `"name": "poketeam"` e reinicie com `npx expo start --clear --go`. O plugin Expo Router está configurado para usar `app/`.
 
-```bash
-git pull --ff-only
-npm ci
-npx expo start --clear --go
+## API
+
+Base local: `http://localhost:3000/api`. As rotas protegidas exigem `Authorization: Bearer TOKEN`, usando o token retornado no cadastro ou login. Corpos e respostas usam JSON; operações com resposta `204` não retornam corpo.
+
+| Método e rota | Autenticação | Comportamento |
+| --- | --- | --- |
+| `GET /health` | Pública | Verifica disponibilidade |
+| `POST /auth/register` | Pública | Cadastra `{ "email": "...", "password": "..." }` e inicia sessão |
+| `POST /auth/login` | Pública | Verifica credenciais e inicia sessão |
+| `GET /auth/me` | Bearer | Retorna o usuário da sessão |
+| `POST /auth/logout` | Bearer | Revoga a sessão atual; retorna `204` |
+| `GET /teams` | Bearer | Lista os times do usuário |
+| `POST /teams` | Bearer | Salva um time; retorna `201` |
+| `GET /teams/:id` | Bearer | Consulta um time do usuário |
+| `PUT /teams/:id` | Bearer | Substitui os integrantes de um time do usuário |
+| `DELETE /teams/:id` | Bearer | Remove um time do usuário; retorna `204` |
+| `GET /pokemon?q=pika` | Pública | Pesquisa Pokémon por nome ou ID; sem busca, lista o catálogo |
+| `GET /catalogue` | Pública | Retorna os grupos `popular` e `antiMeta` |
+
+Cadastro e login retornam `{ "token": "...", "user": { "id": "...", "email": "..." }, "expiresAt": "..." }`. Os emails são normalizados antes de salvar. O cadastro exige senha de 8 a 128 caracteres, com limite de 512 bytes, validada no servidor. O app nunca armazena a senha.
+
+Para criar ou atualizar um time, envie exatamente seis IDs válidos, na ordem desejada:
+
+```json
+{
+  "members": ["landorus", "incineroar", "tornadus", "machamp", "buzzwole", "rillaboom"]
+}
 ```
 
-No terminal, a linha `Starting project at ...` deve indicar a pasta do PokeTeam. Abra o QR code atual no Expo Go ou pressione **W** para abrir a prévia web na porta desse servidor. A primeira tela deve mostrar **PokeTeam** e **Entrar / Criar**.
+A resposta de criação, consulta ou atualização é `{ "team": { "id": "...", "members": [...] } }`; a listagem retorna `{ "teams": [...] }`. A API valida os integrantes e impede acessar, editar ou excluir times de outra conta. Repetições de Pokémon são aceitas para manter os exemplos do protótipo.
 
-Não é necessário apagar uma pasta `src/` existente. Se o servidor estiver apontando para outro projeto, entre na pasta que contém o `package.json` com `"name": "poketeam"` e o `app.json` atualizado antes de iniciar.
+Erros seguem `{ "error": { "code": "...", "message": "..." } }`, com status HTTP correspondente, como `400`, `401`, `404`, `409` ou `429`. O servidor limita tentativas de autenticação e o tamanho dos corpos recebidos.
 
-### Gerar um APK localmente — opcional
+## Persistência e autenticação
 
-A entrega é o projeto-fonte. Para gerar um aplicativo Android nativo, tenha Android Studio, Android SDK e o JDK compatível com o Gradle do projeto gerado; use o JDK fornecido pelo Android Studio conforme sua configuração. Em uma cópia local do projeto, execute:
+As senhas são protegidas com `scrypt` e salt individual. Sessões usam tokens aleatórios, expiram em sete dias e têm apenas seu hash armazenado no banco. Sair solicita a revogação da sessão no servidor e remove o token do dispositivo. Ao expirar a sessão, é necessário entrar novamente.
 
-```bash
-npx expo prebuild --platform android
-npx expo run:android --variant release
+Os times pertencem ao usuário e ficam no SQLite mesmo depois de sair, reiniciar o app ou reiniciar a API. Não apague o banco para atualizar o código. Para mudar de computador ou fazer backup, preserve o arquivo do banco e use um procedimento de backup consistente do SQLite; copiar um banco aberto pode omitir transações em arquivos auxiliares.
+
+Na web, o token fica no `localStorage`; no Android/iOS, fica no SecureStore do sistema. O rascunho de montagem é estado local: só o botão **Salvar** persiste o time na API.
+
+A implementação cobre o fluxo acadêmico de cadastro, login e times. Verificação de email, recuperação de senha, administração e integração com partidas não estão incluídas.
+
+## Estrutura
+
+```text
+poketeam/
+├── app/                  # Telas e navegação Stack / Drawer / Tabs
+├── components/           # Componentes visuais e gestos dos integrantes
+├── hooks/                # Estado do app e integração das operações com a API
+├── services/             # Cliente HTTP e armazenamento da sessão
+├── data/                 # Tipos, imagens dos Pokémon e manipulação do rascunho
+├── assets/               # Fontes e imagens locais
+├── server/
+│   ├── src/              # API, autenticação e acesso ao SQLite
+│   ├── test/             # Testes de integração
+│   ├── data/             # Banco criado em execução; não versionado
+│   ├── .env.example
+│   ├── package.json
+│   └── package-lock.json
+├── .env.example
+├── app.json
+├── package.json
+└── package-lock.json
 ```
 
-O primeiro comando gera a pasta nativa `android/`; o segundo compila e tenta instalar a variante release num dispositivo ou emulador conectado. O APK costuma ser gerado em `android/app/build/outputs/apk/release/app-release.apk`. Essa compilação local exige o ambiente Android configurado e não foi incluída como APK nesta entrega. Para distribuição em loja, a assinatura e a publicação devem ser configuradas separadamente.
+| Rota do app | Página |
+| --- | --- |
+| `/` | Login e cadastro |
+| `/home` | Página inicial |
+| `/meus-times` | Perfil e times da conta |
+| `/times` | Catálogo de times |
+| `/criar` | Montagem de um time |
+| `/sobre` | Sobre o PokeTeam |
 
-## Validação
+A Pokébola do cabeçalho abre o menu lateral. A Pokébola da barra inferior retorna à página inicial. Toque no nome PokeTeam para abrir Sobre. Os grupos entre parênteses nas pastas de `app/` organizam os navegadores e não aparecem nas URLs.
 
-Verificações concluídas no ambiente em nuvem:
+## Verificar o projeto
 
-- `npm run typecheck`: aprovado, sem erros de TypeScript.
-- `npx expo install --check`: dependências compatíveis com o SDK instalado.
-- `npx expo-doctor`: 20 verificações aprovadas. No ambiente em nuvem, foi usado `NODE_USE_ENV_PROXY=1` para respeitar o proxy de rede configurado.
-- `npm run export:android`: bundle Android de produção e recursos exportados com sucesso.
-
-- `npm run export:web`: aprovado.
-- Prévia Expo no Chromium: entrada, drawer, abas, seleção/substituição de Pokémon, pesquisa sem filtro, salvar, remover, Sobre, voltar, sair e página 404 aprovados, sem erros de execução.
-- Arraste entre posições validado em 414 × 896; montagem, botão Salvar e navegação inferior também verificados em 320 × 640.
-
-Não foi realizada execução em aparelho Android físico ou emulador: este ambiente não dispõe de `adb` ou emulador Android. A exportação Android confirma a geração do bundle, mas não substitui essa validação.
-
-Comandos para repetir as verificações e gerar os pacotes:
+Com as dependências instaladas, execute na raiz:
 
 ```bash
+npm run test:server
 npm run typecheck
 npx expo install --check
-npx expo-doctor
 npm run export:android
 npm run export:web
 ```
 
-`export:android` gera o bundle JavaScript e os recursos Android; não gera um APK nem substitui a verificação em aparelho.
+Os testes da API verificam autenticação, autorização, validação de times e persistência. A exportação Android gera o bundle JavaScript e recursos, não um APK. A validação em aparelho físico ou emulador deve incluir: cadastrar, sair e entrar, pesquisar Pokémon, montar e salvar, fechar e reabrir o app, conferir o time salvo, remover e verificar o isolamento entre duas contas.
 
-Checklist manual para revisão no Android:
+Para gerar um APK localmente, configure Android Studio, Android SDK e JDK compatível e execute `npx expo prebuild --platform android`, seguido de `npx expo run:android --variant release`. Assinatura e publicação em loja exigem configuração própria.
 
-- Entrar, abrir Times e rolar até Times Anti-Meta.
-- Abrir e fechar o menu lateral pela Pokébola e pelo gesto lateral; conferir todos os itens.
-- Abrir Criar, selecionar cada posição e substituir um Pokémon pelas opções existentes.
-- Digitar no campo Pesquisar e confirmar que a lista permanece sem filtro.
-- Segurar e arrastar um integrante até outra posição; conferir a troca.
-- Com leitor de tela, usar as ações de mover para a posição anterior/seguinte.
-- Salvar e conferir o novo time em Meus times; remover somente o time desejado.
-- Conferir as duas abas, o retorno à página inicial pela Pokébola central e o acesso a Sobre pelo nome PokeTeam.
-- Abrir uma rota inexistente e retornar pela página 404.
-- Conferir teclado, rolagem, barras do sistema e preferência de movimento reduzido.
-- Sair, entrar novamente e confirmar que os dados demonstrativos iniciais foram restaurados.
+## Hospedagem
+
+A API precisa permanecer em execução para o aplicativo acessar suas contas e times. O código não publica o servidor automaticamente. Para disponibilizá-lo fora da rede local, use uma hospedagem Node com disco persistente, HTTPS e uma instância da aplicação usando o arquivo SQLite. Configure as origens web permitidas, backups do banco e `EXPO_PUBLIC_API_URL` com o endereço HTTPS da API antes de gerar o app distribuído. Não exponha o banco nem os arquivos `.env` como arquivos públicos.
 
 ## Recursos e atribuição
 
-O fundo em gradiente, os três logos, os Pokémon presentes no PDF, os ícones de grupo, lápis e perfil, a Pokébola da barra inferior e a ilustração 404 foram extraídos do PDF fornecido. Apenas recursos gráficos individuais foram extraídos; as telas são componentes React Native, com textos, campos, navegação e interação próprios.
+A interface segue o PDF **Login Page Wireframe Mobile UI Prototype.pdf**, usado como referência do protótipo. Fundo, logos, Pokémon presentes no PDF, ícones e ilustração 404 foram extraídos como recursos individuais; as telas são componentes React Native.
 
-O protótipo cita Gengar na lista de seleção, mas não inclui sua imagem. A arte complementar foi obtida como arquivo estático do repositório público [PokeAPI/sprites](https://github.com/PokeAPI/sprites/blob/master/sprites/pokemon/other/official-artwork/94.png) e incluída localmente. O aplicativo não consulta esse repositório ou uma API durante o uso.
+A imagem complementar de Gengar veio do repositório público [PokeAPI/sprites](https://github.com/PokeAPI/sprites/blob/master/sprites/pokemon/other/official-artwork/94.png) e está incluída localmente. Poppins e Open Sans vieram do [Google Fonts](https://github.com/google/fonts); as licenças SIL Open Font License estão em `assets/fonts/`.
 
-Poppins Regular, SemiBold e Bold e Open Sans Bold vieram do repositório oficial [Google Fonts](https://github.com/google/fonts). A versão Bold de Open Sans é uma instância estática de peso 700 da fonte variável original. As licenças SIL Open Font License estão em `assets/fonts/OFL-Poppins.txt` e `assets/fonts/OFL-OpenSans.txt`.
-
-Pokémon e as ilustrações dos personagens pertencem aos respectivos titulares. Os recursos reproduzem o material entregue pelo usuário para o trabalho acadêmico.
+Pokémon e as ilustrações dos personagens pertencem aos respectivos titulares. Os recursos reproduzem o material fornecido para o trabalho acadêmico.
