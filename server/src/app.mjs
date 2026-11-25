@@ -46,8 +46,27 @@ function readMembers(body) {
   return members;
 }
 
+function readName(value, { label, min, max }) {
+  if (typeof value !== "string") validation(`${label} deve ser um texto.`);
+  const name = value.trim();
+  if (name.length < min || name.length > max || /[\u0000-\u001f\u007f]/.test(name)) {
+    validation(`${label} deve ter entre ${min} e ${max} caracteres, sem caracteres de controle.`);
+  }
+  return name;
+}
+
+function readTeamName(body, fallback = "Meu time") {
+  return Object.hasOwn(body, "name")
+    ? readName(body.name, { label: "O nome do time", min: 1, max: 60 })
+    : fallback;
+}
+
+function readDisplayName(value) {
+  return readName(value, { label: "O nome do treinador", min: 2, max: 40 });
+}
+
 function serializeTeam(row) {
-  return { id: row.id, members: JSON.parse(row.members) };
+  return { id: row.id, name: row.name, members: JSON.parse(row.members) };
 }
 
 /**
@@ -79,7 +98,7 @@ export function createApp({
       if (!origin || corsOrigins.includes(origin)) return callback(null, true);
       callback(new ApiError(403, "ORIGIN_NOT_ALLOWED", "Origem não permitida pela API."));
     },
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Authorization", "Content-Type"],
   }));
   const limitHandler = (_req, res) => res.status(429).json({
@@ -103,14 +122,14 @@ export function createApp({
     if (!match) throw new ApiError(401, "UNAUTHORIZED", "Entre na sua conta para continuar.");
     const hash = tokenHash(match[1]);
     const session = db.prepare(`
-      SELECT users.id, users.email, sessions.expires_at
+      SELECT users.id, users.email, users.display_name AS displayName, sessions.expires_at
       FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ?
     `).get(hash);
     if (!session || session.expires_at <= now()) {
       if (session) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hash);
       throw new ApiError(401, "UNAUTHORIZED", "Sessão inválida ou expirada. Entre novamente.");
     }
-    req.user = { id: session.id, email: session.email };
+    req.user = { id: session.id, email: session.email, displayName: session.displayName };
     req.tokenHash = hash;
     next();
   };
@@ -119,6 +138,9 @@ export function createApp({
 
   app.post("/api/auth/register", async (req, res) => {
     const { email, password } = readCredentials(req.body);
+    const displayName = Object.hasOwn(req.body, "displayName")
+      ? readDisplayName(req.body.displayName)
+      : "Treinador";
     if (db.prepare("SELECT id FROM users WHERE email = ?").get(email)) {
       throw new ApiError(409, "EMAIL_IN_USE", "Este email já possui uma conta.");
     }
@@ -127,15 +149,15 @@ export function createApp({
     if (db.prepare("SELECT id FROM users WHERE email = ?").get(email)) {
       throw new ApiError(409, "EMAIL_IN_USE", "Este email já possui uma conta.");
     }
-    const user = { id: randomUUID(), email };
-    db.prepare("INSERT INTO users (id, email, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?)")
-      .run(user.id, email, salt, hash, now());
+    const user = { id: randomUUID(), email, displayName };
+    db.prepare("INSERT INTO users (id, email, display_name, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(user.id, email, displayName, salt, hash, now());
     res.status(201).json(issueSession(db, user, now(), sessionTtlMs));
   });
 
   app.post("/api/auth/login", async (req, res) => {
     const { email, password } = readCredentials(req.body);
-    const user = db.prepare("SELECT id, email, password_salt, password_hash FROM users WHERE email = ?").get(email);
+    const user = db.prepare("SELECT id, email, display_name AS displayName, password_salt, password_hash FROM users WHERE email = ?").get(email);
     if (!await verifyPassword(password, user)) {
       throw new ApiError(401, "INVALID_CREDENTIALS", "Email ou senha incorretos.");
     }
@@ -143,6 +165,11 @@ export function createApp({
   });
 
   app.get("/api/auth/me", authenticate, (req, res) => res.json({ user: req.user }));
+  app.patch("/api/auth/me", authenticate, (req, res) => {
+    const displayName = readDisplayName(req.body?.displayName);
+    db.prepare("UPDATE users SET display_name = ? WHERE id = ?").run(displayName, req.user.id);
+    res.json({ user: { ...req.user, displayName } });
+  });
   app.post("/api/auth/logout", authenticate, (req, res) => {
     db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(req.tokenHash);
     res.status(204).end();
@@ -157,18 +184,19 @@ export function createApp({
   app.get("/api/catalogue", (_req, res) => res.json(catalogue));
 
   app.get("/api/teams", authenticate, (req, res) => {
-    const rows = db.prepare("SELECT id, members FROM teams WHERE user_id = ? ORDER BY created_at DESC, rowid DESC").all(req.user.id);
+    const rows = db.prepare("SELECT id, name, members FROM teams WHERE user_id = ? ORDER BY created_at DESC, rowid DESC").all(req.user.id);
     res.json({ teams: rows.map(serializeTeam) });
   });
   app.post("/api/teams", authenticate, (req, res) => {
     const members = readMembers(req.body);
-    const team = { id: randomUUID(), members };
-    db.prepare("INSERT INTO teams (id, user_id, members, created_at) VALUES (?, ?, ?, ?)")
-      .run(team.id, req.user.id, JSON.stringify(members), now());
+    const name = readTeamName(req.body);
+    const team = { id: randomUUID(), name, members };
+    db.prepare("INSERT INTO teams (id, user_id, name, members, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(team.id, req.user.id, name, JSON.stringify(members), now());
     res.status(201).json({ team });
   });
   const findTeam = (req) => {
-    const team = db.prepare("SELECT id, members FROM teams WHERE id = ? AND user_id = ?").get(req.params.id, req.user.id);
+    const team = db.prepare("SELECT id, name, members FROM teams WHERE id = ? AND user_id = ?").get(req.params.id, req.user.id);
     if (!team) throw new ApiError(404, "TEAM_NOT_FOUND", "Time não encontrado.");
     return serializeTeam(team);
   };
@@ -176,9 +204,10 @@ export function createApp({
   app.put("/api/teams/:id", authenticate, (req, res) => {
     const team = findTeam(req);
     const members = readMembers(req.body);
-    db.prepare("UPDATE teams SET members = ? WHERE id = ? AND user_id = ?")
-      .run(JSON.stringify(members), team.id, req.user.id);
-    res.json({ team: { ...team, members } });
+    const name = readTeamName(req.body, team.name);
+    db.prepare("UPDATE teams SET name = ?, members = ? WHERE id = ? AND user_id = ?")
+      .run(name, JSON.stringify(members), team.id, req.user.id);
+    res.json({ team: { ...team, name, members } });
   });
   app.delete("/api/teams/:id", authenticate, (req, res) => {
     findTeam(req);

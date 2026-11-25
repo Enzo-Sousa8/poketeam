@@ -1,256 +1,137 @@
-import { ComponentRef, useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
-  Image,
-  ImageBackground,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+  Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
+  StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { Redirect, router } from "expo-router";
-import { colors, fonts } from "@/constants/theme";
-import { useDesign } from "@/hooks/useDesign";
-import { errorMessage, useAppState } from "@/hooks/useAppState";
+import { Button, Field, Icon } from "@/components/UI";
 import { RequestStatus } from "@/components/RequestStatus";
+import { colors, fonts } from "@/constants/theme";
+import { errorMessage, useAppState } from "@/hooks/useAppState";
 
 export default function Login() {
-  const { scale: s, height } = useDesign();
   const { email: session, signIn } = useAppState();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submittingRef = useRef(false);
+  const pending = useRef(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   if (session) return <Redirect href="/home" />;
+
   async function enter() {
-    if (submittingRef.current || !email.trim() || !password) return;
+    if (pending.current || !email.trim() || !password) return;
     if (mode === "register" && (password.length < 8 || password.length > 128)) {
       setError("A senha deve ter entre 8 e 128 caracteres.");
       return;
     }
-    submittingRef.current = true;
+    pending.current = true;
     setSubmitting(true);
     setError(null);
+    Keyboard.dismiss();
     try {
       await signIn(email.trim(), password, mode);
       router.replace("/home");
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { pending.current = false; setSubmitting(false); }
   }
+
   return (
-    <KeyboardAvoidingView
-      style={styles.fill}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ImageBackground
-        source={require("../assets/images/gradient.png")}
-        resizeMode="stretch"
-        style={styles.fill}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ minHeight: height }}
-        >
-          <View
-            style={[
-              styles.panel,
-              {
-                marginHorizontal: 30 * s,
-                marginVertical: 42 * s,
-                borderRadius: 58 * s,
-                minHeight: Math.max(812 * s, height - 84 * s),
-                borderWidth: 3 * s,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logo-login.png")}
-              accessibilityLabel="PokeTeam"
-              style={{
-                width: 146 * s,
-                height: 146 * s,
-                alignSelf: "center",
-                marginTop: 20 * s,
-              }}
-            />
-            <Text
-              maxFontSizeMultiplier={1.15}
-              style={[
-                styles.bold,
-                {
-                  fontSize: 47.65 * s,
-                  textAlign: "center",
-                  marginTop: 14 * s,
-                  lineHeight: 72 * s,
-                },
-              ]}
-            >
-              PokeTeam
-            </Text>
-            <Text
-              maxFontSizeMultiplier={1.15}
-              style={[
-                styles.bold,
-                {
-                  fontSize: 47.65 * s,
-                  textAlign: "center",
-                  marginTop: 98 * s,
-                  lineHeight: 72 * s,
-                },
-              ]}
-            >
-              {mode === "register" ? "Criar conta" : "Entrar"}
-            </Text>
-            <View style={{ marginHorizontal: 29 * s, marginTop: 38 * s }}>
-              <Text
-                nativeID="email-label"
-                style={[
-                  styles.label,
-                  { fontSize: 12.4 * s, letterSpacing: 1.5 * s },
-                ]}
-              >
-                EMAIL
-              </Text>
-              <TextInput
-                accessibilityLabel="Email"
-                aria-labelledby="email-label"
-                value={email}
-                onChangeText={setEmail}
-                editable={!submitting}
-                maxLength={254}
-                autoComplete="email"
-                placeholder="Seu email"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                style={[
-                  styles.input,
-                  {
-                    height: 55 * s,
-                    borderRadius: 20 * s,
-                    paddingHorizontal: 23 * s,
-                    fontSize: 16.14 * s,
-                    marginTop: 5 * s,
-                  },
-                ]}
-              />
-              <Text
-                nativeID="password-label"
-                style={[
-                  styles.label,
-                  {
-                    fontSize: 12.4 * s,
-                    letterSpacing: 1.5 * s,
-                    marginTop: 8 * s,
-                  },
-                ]}
-              >
-                SENHA
-              </Text>
-              <TextInput
-                ref={passwordRef}
-                accessibilityLabel="Senha"
-                aria-labelledby="password-label"
-                value={password}
-                onChangeText={setPassword}
-                editable={!submitting}
-                maxLength={128}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                secureTextEntry
-                autoCapitalize="none"
-                returnKeyType="go"
-                onSubmitEditing={() => void enter()}
-                style={[
-                  styles.input,
-                  {
-                    height: 55 * s,
-                    borderRadius: 20 * s,
-                    paddingHorizontal: 23 * s,
-                    fontSize: 16.14 * s,
-                    marginTop: 5 * s,
-                  },
-                ]}
-              />
-              {mode === "register" && (
-                <Text style={[styles.label, { fontSize: 12 * s, marginTop: 8 * s }]}>
-                  Use uma senha de 8 a 128 caracteres.
-                </Text>
-              )}
-              <RequestStatus loading={submitting} error={error} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={mode === "register" ? "Criar conta" : "Entrar"}
-                accessibilityState={{ disabled: submitting || !email.trim() || !password, busy: submitting }}
-                disabled={submitting || !email.trim() || !password}
-                onPress={() => void enter()}
-                style={({ pressed }) => [
-                  styles.enter,
-                  {
-                    marginHorizontal: 11 * s,
-                    marginTop: 32 * s,
-                    height: 46 * s,
-                    borderRadius: 6 * s,
-                    opacity: submitting || !email.trim() || !password ? 0.5 : pressed ? 0.75 : 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    fontFamily: fonts.semibold,
-                    fontSize: 14.47 * s,
-                    color: colors.white,
-                  }}
-                >
-                  {submitting ? "Aguarde..." : mode === "register" ? "Criar conta" : "Entrar"}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={submitting}
-                onPress={() => {
-                  setMode((current) => current === "login" ? "register" : "login");
-                  setError(null);
-                }}
-                style={{ alignItems: "center", justifyContent: "center", minHeight: 48, marginTop: 12 * s, marginBottom: 20 * s }}
-              >
-                <Text style={{ color: colors.red, fontFamily: fonts.semibold, fontSize: 14 * s }}>
-                  {mode === "register" ? "Já tenho conta" : "Criar conta"}
-                </Text>
-              </Pressable>
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <View style={styles.brand}>
+          <Image source={require("../assets/images/logo-red.png")} style={styles.brandLogo} />
+          <Text style={styles.wordmark}>PokeTeam<Text style={{ color: colors.red }}>.</Text></Text>
+        </View>
+        <View style={styles.hero}>
+          <View style={styles.emblem}>
+            <View style={styles.emblemRing} />
+            <Image source={require("../assets/images/logo-red.png")} accessibilityLabel="Pokébola PokeTeam" style={styles.heroLogo} />
+            <View style={styles.heroBadge}><Icon name="star" size={16} color={colors.navy} /></View>
+          </View>
+          <Text style={styles.eyebrow}>SEU TIME. SUA ESTRATÉGIA.</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>Grandes times{"\n"}começam com você.</Text>
+          <Text style={styles.heroCopy}>Monte, organize e encontre inspiração{"\n"}para o seu próximo time de Pokémon.</Text>
+        </View>
+
+        <View style={styles.form}>
+          <View style={{ gap: 5, marginBottom: 22 }}>
+            <Text accessibilityRole="header" style={styles.formTitle}>{mode === "register" ? "Crie sua conta" : "Bom ter você por aqui"}</Text>
+            <Text style={styles.formCopy}>{mode === "register" ? "Um espaço para guardar suas melhores ideias." : "Entre para continuar sua jornada."}</Text>
+          </View>
+          <View style={{ gap: 17 }}>
+            <Field label="Email" placeholder="voce@exemplo.com" value={email} onChangeText={setEmail}
+              editable={!submitting} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+              autoComplete="email" maxLength={254} returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()} />
+            <View style={{ gap: 8 }}>
+              <Text style={styles.label}>Senha</Text>
+              <View style={styles.passwordRow}>
+                <TextInput ref={passwordRef} accessibilityLabel="Senha" placeholder={mode === "register" ? "Pelo menos 8 caracteres" : "Sua senha"}
+                  placeholderTextColor={colors.muted} value={password} onChangeText={setPassword}
+                  secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  maxLength={128} editable={!submitting} returnKeyType="go" onSubmitEditing={() => void enter()}
+                  style={styles.passwordInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  accessibilityState={{ selected: showPassword }} disabled={submitting}
+                  onPress={() => setShowPassword((shown) => !shown)} style={styles.showPassword}>
+                  <Icon name={showPassword ? "eyeOff" : "eye"} size={20} color={colors.muted} />
+                </Pressable>
+              </View>
+              {mode === "register" && <Text style={styles.hint}>Use entre 8 e 128 caracteres.</Text>}
             </View>
           </View>
-        </ScrollView>
-      </ImageBackground>
+          <RequestStatus error={error} />
+          <Button title={mode === "register" ? "Criar conta" : "Entrar"} icon="arrowRight"
+            loading={submitting} disabled={!email.trim() || !password} onPress={() => void enter()} style={{ marginTop: 22 }} />
+          <View style={styles.switchRow}>
+            <Text style={styles.switchCopy}>{mode === "register" ? "Já faz parte do time?" : "É sua primeira vez?"}</Text>
+            <Pressable accessibilityRole="button" disabled={submitting}
+              accessibilityLabel={mode === "register" ? "Já tenho conta" : "Criar conta"}
+              onPress={() => { setMode((current) => current === "login" ? "register" : "login"); setError(null); }}
+              style={styles.switchButton}>
+              <Text style={styles.switchLabel}>{mode === "register" ? "Entrar" : "Criar conta"}</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={styles.bottomNote}>
+          <Icon name="shield" size={14} color={colors.muted} />
+          <Text style={styles.note}>Seus times salvos, sempre na sua conta.</Text>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  panel: { backgroundColor: colors.white, borderColor: colors.black },
-  bold: { fontFamily: fonts.bold, color: colors.text },
-  label: { fontFamily: fonts.regular, color: colors.dark },
-  input: {
-    backgroundColor: colors.gray,
-    fontFamily: fonts.regular,
-    color: "#545454",
-    paddingVertical: 0,
-  },
-  enter: {
-    backgroundColor: colors.red,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
+  fill: { flex: 1, backgroundColor: colors.background },
+  content: { flexGrow: 1, padding: 22, paddingTop: 26, paddingBottom: 26 },
+  brand: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  brandLogo: { width: 29, height: 29, resizeMode: "contain" },
+  wordmark: { color: colors.navy, fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.6 },
+  hero: { alignItems: "center", paddingTop: 25, paddingBottom: 28 },
+  emblem: { width: 106, height: 106, borderRadius: 36, backgroundColor: "#FFF0CD", alignItems: "center", justifyContent: "center", marginBottom: 21 },
+  emblemRing: { position: "absolute", width: 82, height: 82, borderRadius: 41, borderWidth: 1, borderColor: "#F4DBA5", transform: [{ rotate: "-12deg" }] },
+  heroLogo: { width: 73, height: 73, resizeMode: "contain" },
+  heroBadge: { position: "absolute", right: -7, bottom: 8, width: 31, height: 31, backgroundColor: colors.yellow, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: colors.background, transform: [{ rotate: "12deg" }] },
+  eyebrow: { fontFamily: fonts.semibold, fontSize: 9, color: colors.muted, letterSpacing: 1.8, textAlign: "center", marginBottom: 9 },
+  heroTitle: { fontFamily: fonts.bold, fontSize: 27, lineHeight: 35, color: colors.navy, textAlign: "center", letterSpacing: -0.8 },
+  heroCopy: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 20, color: colors.muted, textAlign: "center", marginTop: 10 },
+  form: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 24, padding: 22, shadowColor: colors.navy, shadowOpacity: 0.035, shadowRadius: 18, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
+  formTitle: { fontFamily: fonts.semibold, fontSize: 19, color: colors.navy, letterSpacing: -0.4 },
+  formCopy: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 18, color: colors.muted },
+  label: { fontFamily: fonts.semibold, fontSize: 12, color: colors.navy },
+  passwordRow: { flexDirection: "row", alignItems: "center", minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
+  passwordInput: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 12, paddingLeft: 15, fontFamily: fonts.regular, fontSize: 14, color: colors.navy },
+  showPassword: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  hint: { fontFamily: fonts.regular, fontSize: 10, color: colors.muted },
+  switchRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 5, marginTop: 8 },
+  switchCopy: { color: colors.muted, fontFamily: fonts.regular, fontSize: 10 },
+  switchButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 3 },
+  switchLabel: { fontFamily: fonts.semibold, fontSize: 11, color: colors.red },
+  bottomNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 23 },
+  note: { fontFamily: fonts.regular, fontSize: 9, color: colors.muted },
 });

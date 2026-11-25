@@ -30,7 +30,7 @@ export function issueSession(db, user, now, sessionTtlMs) {
     .run(tokenHash(token), user.id, expiresAt);
   return {
     token,
-    user: { id: user.id, email: user.email },
+    user: { id: user.id, email: user.email, displayName: user.displayName },
     expiresAt: new Date(expiresAt).toISOString(),
   };
 }

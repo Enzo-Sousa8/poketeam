@@ -1,93 +1,17 @@
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
-import { BrandHeader } from "@/components/BrandHeader";
 import { colors, fonts } from "@/constants/theme";
-import { useDesign } from "@/hooks/useDesign";
 import { useAppState } from "@/hooks/useAppState";
+import { Button, PageHeading } from "@/components/UI";
 
 export default function NotFound() {
-  const { scale: s } = useDesign();
   const { email } = useAppState();
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.white }}>
-      <BrandHeader drawer={false} />
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: 166 * s,
-          alignItems: "center",
-          paddingBottom: 45 * s,
-        }}
-      >
-        <View
-          style={{ flexDirection: "row", alignItems: "center", gap: 20 * s }}
-        >
-          <Image
-            source={require("../assets/images/error-404.png")}
-            style={{ width: 166 * s, height: 126 * s }}
-            resizeMode="contain"
-          />
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontFamily: fonts.bold,
-              fontSize: 68 * s,
-              color: colors.text,
-            }}
-          >
-            404
-          </Text>
-        </View>
-        <Text
-          style={{
-            fontFamily: fonts.regular,
-            fontSize: 27.3 * s,
-            color: colors.text,
-            marginTop: 20 * s,
-          }}
-        >
-          Página não encontrada
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Página inicial"
-          onPress={() => router.replace(email ? "/home" : "/")}
-          style={[
-            styles.button,
-            {
-              width: 302 * s,
-              height: 84 * s,
-              borderRadius: 45 * s,
-              marginTop: 44 * s,
-            },
-          ]}
-        >
-          <Text
-            style={{
-              fontFamily: fonts.regular,
-              fontSize: 32 * s,
-              color: colors.dark,
-            }}
-          >
-            Página Inicial
-          </Text>
-        </Pressable>
-      </ScrollView>
+  return <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 28 }}>
+    <View style={{ backgroundColor: colors.white, borderRadius: 28, padding: 24, alignItems: "center", gap: 22 }}>
+      <Image source={require("../assets/images/error-404.png")} resizeMode="contain" style={{ width: 180, height: 135 }} />
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 3, color: colors.muted }}>ERRO 404</Text>
+      <PageHeading title="Fora da rota" subtitle="Não encontramos esta página. Vamos voltar para o seu ponto de partida?" />
+      <Button title={email ? "Voltar ao início" : "Ir para o login"} icon="arrowLeft" onPress={() => router.replace(email ? "/home" : "/")} style={{ alignSelf: "stretch" }} />
     </View>
-  );
+  </ScrollView>;
 }
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: colors.coral,
-    borderWidth: 4,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

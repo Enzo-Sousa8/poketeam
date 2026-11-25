@@ -15,12 +15,28 @@ export const pokemon = [
 export const pokemonIds = new Set(pokemon.map(({ id }) => id));
 
 export const catalogue = {
-  popular: Array.from({ length: 3 }, (_, index) => ({
-    id: `popular-${index + 1}`,
-    members: Array(6).fill("pikachu"),
-  })),
-  antiMeta: Array.from({ length: 2 }, (_, index) => ({
-    id: `anti-meta-${index + 1}`,
-    members: Array(6).fill("golem"),
-  })),
+  popular: [
+    {
+      id: "popular-1", name: "Equilíbrio clássico",
+      members: ["landorus", "incineroar", "tornadus", "rillaboom", "pikachu", "gengar"],
+    },
+    {
+      id: "popular-2", name: "Força da floresta",
+      members: ["rillaboom", "buzzwole", "machamp", "incineroar", "golem", "tornadus"],
+    },
+    {
+      id: "popular-3", name: "Circuito elétrico",
+      members: ["pikachu", "landorus", "gengar", "machamp", "tornadus", "rillaboom"],
+    },
+  ],
+  antiMeta: [
+    {
+      id: "anti-meta-1", name: "Ruptura rochosa",
+      members: ["golem", "machamp", "buzzwole", "landorus", "incineroar", "pikachu"],
+    },
+    {
+      id: "anti-meta-2", name: "Pressão fantasma",
+      members: ["gengar", "tornadus", "incineroar", "buzzwole", "golem", "rillaboom"],
+    },
+  ],
 };

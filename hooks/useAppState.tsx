@@ -9,6 +9,17 @@ import { clearSession, readSession, writeSession } from "@/services/session";
 
 interface AppStateContextValue {
   email: string | null;
+  displayName: string;
+  draftName: string;
+  draftRevision: number;
+  editingTeamId: string | null;
+  profileSaving: boolean;
+  setDraftName: (name: string) => void;
+  startNewTeam: () => void;
+  editTeam: (team: Team) => void;
+  loadDraft: (team: Team) => void;
+  duplicateTeam: (team: Team) => Promise<void>;
+  updateProfile: (displayName: string) => Promise<void>;
   teams: Team[];
   draft: PokemonId[];
   selectedSlot: number;
@@ -50,6 +61,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
   const [catalogueError, setCatalogueError] = useState<string | null>(null);
   const [draft, setDraft] = useState<PokemonId[]>([...initialMembers]);
   const [selectedSlot, setSelectedSlot] = useState(0);
+  const [draftName, setDraftName] = useState("Meu time");
+  const [draftRevision, setDraftRevision] = useState(0);
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const profileSavingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [removingIds, setRemovingIds] = useState<string[]>([]);
   const savingRef = useRef(false);
@@ -68,7 +84,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     setTeamsError(null);
     setTeamsLoading(false);
     setDraft([...initialMembers]);
+    setDraftRevision((value) => value + 1);
     setSelectedSlot(0);
+    setDraftName("Meu time");
+    setEditingTeamId(null);
+    setProfileSaving(false);
+    profileSavingRef.current = false;
     savingRef.current = false;
     removingRef.current.clear();
     setSaving(false);
@@ -91,9 +112,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     } catch (error) {
       if (current !== revision.current) return;
       if (error instanceof ApiError && error.status === 401) {
-        try { await clearSession(); } catch { /* Server has already rejected this token. */ }
         reset();
         setInitializing(false);
+        try { await clearSession(); } catch { /* Server has already rejected this token. */ }
       } else setInitializationError(errorMessage(error));
     } finally {
       if (current === revision.current) setInitializing(false);
@@ -139,7 +160,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
   }, []);
   useEffect(() => {
     if (session) { void refreshTeams(); void refreshCatalogue(); }
-  }, [session, refreshTeams, refreshCatalogue]);
+  }, [session?.token, refreshTeams, refreshCatalogue]);
 
   const signIn = useCallback(async (email: string, password: string, mode: "login" | "register" = "login") => {
     reset();
@@ -163,15 +184,18 @@ export function AppStateProvider({ children }: PropsWithChildren) {
   }, [reset]);
 
   const signOut = useCallback(async () => {
+    const current = revision.current;
     const active = sessionRef.current ?? await readSession();
+    if (current !== revision.current) return;
     if (active) {
       try { await api.logout(active.token); }
       catch (error) {
         if (!(error instanceof ApiError && error.status === 401)) throw error;
       }
     }
+    if (current !== revision.current) return;
     await clearSession();
-    reset();
+    if (current === revision.current) reset();
   }, [reset]);
 
   const selectSlot = useCallback((index: number) => {
@@ -194,17 +218,28 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     setSaving(true);
     const current = revision.current;
     try {
-      const { team } = await api.createTeam(active.token, [...draft]);
+      const name = draftName.trim();
+      if (!name || name.length > 60) throw new Error("O nome do time deve ter de 1 a 60 caracteres.");
+      const { team } = editingTeamId
+        ? await api.updateTeam(active.token, editingTeamId, [...draft], name)
+        : await api.createTeam(active.token, [...draft], name);
       if (current !== revision.current) throw new Error("A sessão foi encerrada.");
       teamsVersion.current += 1;
-      setTeams((previous) => [team, ...previous.filter((item) => item.id !== team.id)]);
+      setTeams((previous) => editingTeamId
+        ? previous.map((item) => item.id === team.id ? team : item)
+        : [team, ...previous.filter((item) => item.id !== team.id)]);
+      setEditingTeamId(null);
+      setDraftName("Meu time");
+      setDraft([...initialMembers]);
+      setDraftRevision((value) => value + 1);
+      setSelectedSlot(0);
     } catch (error) {
       await expireIfUnauthorized(error, active.token);
       throw error;
     } finally {
       if (current === revision.current) { savingRef.current = false; setSaving(false); }
     }
-  }, [draft, expireIfUnauthorized]);
+  }, [draft, draftName, editingTeamId, expireIfUnauthorized]);
 
   const removeTeam = useCallback(async (id: string) => {
     const active = sessionRef.current;
@@ -217,6 +252,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       if (current === revision.current) {
         teamsVersion.current += 1;
         setTeams((previous) => previous.filter((team) => team.id !== id));
+        setEditingTeamId((editing) => editing === id ? null : editing);
       }
     } catch (error) {
       await expireIfUnauthorized(error, active.token);
@@ -229,8 +265,78 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     }
   }, [expireIfUnauthorized]);
 
+  const startNewTeam = useCallback(() => {
+    if (savingRef.current) return;
+    setDraft([...initialMembers]);
+    setDraftRevision((value) => value + 1);
+    setDraftName("Meu time");
+    setEditingTeamId(null);
+    setSelectedSlot(0);
+  }, []);
+
+  const loadDraft = useCallback((team: Team) => {
+    if (savingRef.current) return;
+    setDraft([...team.members]);
+    setDraftRevision((value) => value + 1);
+    setDraftName(team.name);
+    setEditingTeamId(null);
+    setSelectedSlot(0);
+  }, []);
+
+  const editTeam = useCallback((team: Team) => {
+    if (savingRef.current) return;
+    setDraft([...team.members]);
+    setDraftRevision((value) => value + 1);
+    setDraftName(team.name);
+    setEditingTeamId(team.id);
+    setSelectedSlot(0);
+  }, []);
+
+  const duplicateTeam = useCallback(async (source: Team) => {
+    const active = sessionRef.current;
+    if (!active) throw new Error("Entre na sua conta para copiar um time.");
+    const current = revision.current;
+    try {
+      const { team } = await api.createTeam(active.token, [...source.members], `${source.name.slice(0, 52)} (cópia)`);
+      if (current !== revision.current) return;
+      teamsVersion.current += 1;
+      setTeams((previous) => [team, ...previous.filter((item) => item.id !== team.id)]);
+    } catch (error) {
+      await expireIfUnauthorized(error, active.token);
+      throw error;
+    }
+  }, [expireIfUnauthorized]);
+
+  const updateProfile = useCallback(async (displayName: string) => {
+    const active = sessionRef.current;
+    if (!active) throw new Error("Entre na sua conta para editar o perfil.");
+    if (profileSavingRef.current) return;
+    const current = revision.current;
+    profileSavingRef.current = true;
+    setProfileSaving(true);
+    try {
+      const { user } = await api.updateProfile(active.token, displayName.trim());
+      if (current !== revision.current) return;
+      const updated = { ...active, user };
+      await writeSession(updated);
+      if (current !== revision.current) return;
+      sessionRef.current = updated;
+      setSession(updated);
+    } catch (error) {
+      await expireIfUnauthorized(error, active.token);
+      throw error;
+    } finally {
+      if (current === revision.current) {
+        profileSavingRef.current = false;
+        setProfileSaving(false);
+      }
+    }
+  }, [expireIfUnauthorized]);
+
   return <AppStateContext.Provider value={{
-    email: session?.user.email ?? null, teams, draft, selectedSlot,
+    email: session?.user.email ?? null, displayName: session?.user.displayName ?? "Treinador",
+    draftName, draftRevision, editingTeamId, profileSaving, setDraftName, startNewTeam, editTeam, loadDraft, duplicateTeam, updateProfile,
+    teams, draft, selectedSlot,
     initializing, initializationError, teamsLoading, teamsError,
     catalogue, catalogueLoading, catalogueError, saving, removingIds,
     initialize, signIn, signOut, selectSlot, replaceSelected, swapMembers,

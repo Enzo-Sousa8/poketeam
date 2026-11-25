@@ -1,15 +1,20 @@
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 import type { PokemonId } from "@/data/pokemon";
 import type { Team } from "@/data/teams";
 
+const expoHost = Constants.expoConfig?.hostUri?.split(":")[0];
+const defaultHost = Platform.OS === "web" && typeof window !== "undefined"
+  ? window.location.hostname
+  : expoHost ?? (Platform.OS === "android" ? "10.0.2.2" : "localhost");
 export const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ??
-  `http://${Platform.OS === "android" ? "10.0.2.2" : "localhost"}:3000/api`
+  `http://${defaultHost}:3000/api`
 ).replace(/\/+$/, "");
 
 export interface Session {
   token: string;
-  user: { id: string; email: string };
+  user: { id: string; email: string; displayName: string };
   expiresAt: string;
 }
 export interface Catalogue { popular: Team[]; antiMeta: Team[] }
@@ -45,7 +50,7 @@ async function request<T>(path: string, options: {
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new Error("Não foi possível acessar o servidor. Verifique a conexão e a URL da API.");
+    throw new Error("Não conseguimos conectar agora. Verifique sua conexão e tente novamente.");
   } finally {
     clearTimeout(timeout);
     options.signal?.removeEventListener("abort", abort);
@@ -56,10 +61,14 @@ export const api = {
   authenticate: (mode: "login" | "register", email: string, password: string) =>
     request<Session>(`/auth/${mode}`, { method: "POST", body: { email, password } }),
   me: (token: string) => request<{ user: Session["user"] }>("/auth/me", { token }),
+  updateProfile: (token: string, displayName: string) =>
+    request<{ user: Session["user"] }>("/auth/me", { method: "PATCH", token, body: { displayName } }),
   logout: (token: string) => request<void>("/auth/logout", { method: "POST", token }),
   teams: (token: string) => request<{ teams: Team[] }>("/teams", { token }),
-  createTeam: (token: string, members: PokemonId[]) =>
-    request<{ team: Team }>("/teams", { method: "POST", token, body: { members } }),
+  createTeam: (token: string, members: PokemonId[], name: string) =>
+    request<{ team: Team }>("/teams", { method: "POST", token, body: { members, name } }),
+  updateTeam: (token: string, id: string, members: PokemonId[], name: string) =>
+    request<{ team: Team }>(`/teams/${encodeURIComponent(id)}`, { method: "PUT", token, body: { members, name } }),
   removeTeam: (token: string, id: string) =>
     request<void>(`/teams/${encodeURIComponent(id)}`, { method: "DELETE", token }),
   catalogue: () => request<Catalogue>("/catalogue"),

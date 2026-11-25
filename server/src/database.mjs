@@ -9,8 +9,8 @@ export function openDatabase(databasePath) {
   const db = new DatabaseSync(databasePath);
   try {
     db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
-    const version = db.prepare("PRAGMA user_version").get().user_version;
-    if (version > 1) throw new Error("Versão do banco mais recente que esta API.");
+    let version = db.prepare("PRAGMA user_version").get().user_version;
+    if (version > 2) throw new Error("Versão do banco mais recente que esta API.");
     if (version === 0) {
       db.exec(`
         BEGIN IMMEDIATE;
@@ -36,6 +36,18 @@ export function openDatabase(databasePath) {
         ) STRICT;
         CREATE INDEX teams_user ON teams(user_id, created_at DESC);
         PRAGMA user_version = 1;
+        COMMIT;
+      `);
+      version = 1;
+    }
+    if (version === 1) {
+      // ALTER TABLE preserva contas, hashes, sessões e a ordem dos integrantes.
+      // A versão só avança após as duas colunas terem sido criadas com sucesso.
+      db.exec(`
+        BEGIN IMMEDIATE;
+        ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT 'Treinador';
+        ALTER TABLE teams ADD COLUMN name TEXT NOT NULL DEFAULT 'Meu time';
+        PRAGMA user_version = 2;
         COMMIT;
       `);
     }

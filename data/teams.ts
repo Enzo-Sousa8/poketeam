@@ -2,6 +2,7 @@ import type { PokemonId } from "./pokemon";
 
 export interface Team {
   id: string;
+  name: string;
   members: PokemonId[];
 }
 

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import { createApp } from "../src/app.mjs";
+import { hashPassword, tokenHash } from "../src/auth.mjs";
 
 const password = "PokeTeam!2026";
 const members = ["landorus", "incineroar", "tornadus", "machamp", "buzzwole", "rillaboom"];
@@ -46,8 +49,10 @@ async function fixture(t, options) {
   return backend;
 }
 
-async function register(backend, email = "trainer@example.com") {
-  const response = await backend.request("/auth/register", { method: "POST", body: { email, password } });
+async function register(backend, email = "trainer@example.com", displayName) {
+  const response = await backend.request("/auth/register", {
+    method: "POST", body: { email, password, ...(displayName === undefined ? {} : { displayName }) },
+  });
   assert.equal(response.status, 201);
   assert.equal(typeof response.body.token, "string");
   return response.body;
@@ -74,9 +79,14 @@ test("health, catalogue and Pokémon search are public and match supported speci
   assert.equal(catalogue.body.popular.length, 3);
   assert.equal(catalogue.body.antiMeta.length, 2);
   for (const team of [...catalogue.body.popular, ...catalogue.body.antiMeta]) {
+    assert.equal(typeof team.name, "string");
+    assert.ok(team.name.length > 0);
     assert.equal(team.members.length, 6);
+    assert.equal(new Set(team.members).size, 6);
     assert.ok(team.members.every((id) => validIds.has(id)));
   }
+  assert.equal(new Set([...catalogue.body.popular, ...catalogue.body.antiMeta]
+    .map((team) => [...team.members].sort().join(","))).size, 5);
   const search = await backend.request("/pokemon?q=GENG");
   assert.deepEqual(search.body.pokemon, [{ id: "gengar", name: "Gengar" }]);
   assert.deepEqual((await backend.request("/pokemon?q=not-a-pokemon")).body.pokemon, []);
@@ -88,7 +98,8 @@ test("register normalizes email, starts with no teams and never exposes password
   const session = await register(backend, "  TRAINER@Example.COM  ");
   assert.equal(session.user.email, "trainer@example.com");
   assert.equal(typeof session.user.id, "string");
-  assert.deepEqual(Object.keys(session.user).sort(), ["email", "id"]);
+  assert.deepEqual(Object.keys(session.user).sort(), ["displayName", "email", "id"]);
+  assert.equal(session.user.displayName, "Treinador");
   assert.ok(Number.isFinite(Date.parse(session.expiresAt)));
   const profile = await backend.request("/auth/me", { token: session.token });
   assert.equal(profile.status, 200);
@@ -174,8 +185,8 @@ test("teams can be created, fetched, reordered, listed and deleted", async (t) =
     method: "PUT", token, body: { members: reversed },
   });
   assert.equal(updated.status, 200);
-  assert.deepEqual(updated.body.team, { id, members: reversed });
-  assert.deepEqual((await backend.request("/teams", { token })).body.teams, [{ id, members: reversed }]);
+  assert.deepEqual(updated.body.team, { id, name: "Meu time", members: reversed });
+  assert.deepEqual((await backend.request("/teams", { token })).body.teams, [{ id, name: "Meu time", members: reversed }]);
   assert.equal((await backend.request(`/teams/${id}`, { method: "DELETE", token })).status, 204);
   assert.deepEqual((await backend.request("/teams", { token })).body.teams, []);
   error(await backend.request(`/teams/${id}`, { token }), 404, "TEAM_NOT_FOUND");
@@ -229,7 +240,7 @@ test("accounts, sessions, saved teams and removals persist across backend restar
   backend = undefined;
   backend = await start(databasePath);
   assert.deepEqual((await backend.request("/auth/me", { token: session.token })).body.user, session.user);
-  assert.deepEqual((await backend.request("/teams", { token: session.token })).body.teams, [{ id, members }]);
+  assert.deepEqual((await backend.request("/teams", { token: session.token })).body.teams, [{ id, name: "Meu time", members }]);
   assert.equal((await backend.request("/auth/login", {
     method: "POST", body: { email: session.user.email, password },
   })).status, 200);
@@ -279,5 +290,173 @@ test("authentication throttling and CORS enforce configured limits", async (t) =
   const permitted = await backend.request("/health", { headers: { Origin: "http://localhost:8081" } });
   assert.equal(permitted.status, 200);
   assert.equal(permitted.headers.get("access-control-allow-origin"), "http://localhost:8081");
+  const preflight = await backend.request("/auth/me", {
+    method: "OPTIONS", headers: {
+      Origin: "http://localhost:8081",
+      "Access-Control-Request-Method": "PATCH",
+      "Access-Control-Request-Headers": "authorization,content-type",
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.ok(preflight.headers.get("access-control-allow-methods").split(",").includes("PATCH"));
   error(await backend.request("/health", { headers: { Origin: "https://untrusted.example" } }), 403, "ORIGIN_NOT_ALLOWED");
+});
+
+test("named teams trim names, preserve omitted names on update and reject invalid names", async (t) => {
+  const backend = await fixture(t);
+  const { token } = await register(backend);
+  const created = await backend.request("/teams", {
+    method: "POST", token, body: { name: "  Guardiões de Kanto  ", members },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.team.name, "Guardiões de Kanto");
+  const path = `/teams/${created.body.team.id}`;
+  assert.equal((await backend.request(path, { token })).body.team.name, "Guardiões de Kanto");
+  const reordered = await backend.request(path, {
+    method: "PUT", token, body: { members: [...members].reverse() },
+  });
+  assert.equal(reordered.status, 200);
+  assert.equal(reordered.body.team.name, "Guardiões de Kanto");
+  const renamed = await backend.request(path, {
+    method: "PUT", token, body: { name: "  Os seis  ", members },
+  });
+  assert.equal(renamed.body.team.name, "Os seis");
+  for (const name of ["", "   ", null, 42, "a".repeat(61), "Time\u0000inválido"]) {
+    error(await backend.request("/teams", { method: "POST", token, body: { name, members } }), 400, "VALIDATION_ERROR");
+    error(await backend.request(path, { method: "PUT", token, body: { name, members } }), 400, "VALIDATION_ERROR");
+  }
+  error(await backend.request(path, { method: "PUT", token, body: { name: "Somente nome" } }), 400, "VALIDATION_ERROR");
+  assert.deepEqual((await backend.request("/teams", { token })).body.teams, [{
+    id: created.body.team.id, name: "Os seis", members,
+  }]);
+  const shortest = await backend.request("/teams", { method: "POST", token, body: { name: "A", members } });
+  assert.equal(shortest.status, 201);
+  const longest = await backend.request("/teams", {
+    method: "POST", token, body: { name: "a".repeat(60), members },
+  });
+  assert.equal(longest.status, 201);
+});
+
+test("display names are validated on registration and only an authenticated user can change their own profile", async (t) => {
+  const backend = await fixture(t);
+  for (const displayName of ["", " ", "A", null, 42, "a".repeat(41), "Nome\u0000inválido"]) {
+    error(await backend.request("/auth/register", {
+      method: "POST", body: { email: "invalid@example.com", password, displayName },
+    }), 400, "VALIDATION_ERROR");
+  }
+  const owner = await register(backend, "owner@example.com", "  Enzo  ");
+  const other = await register(backend, "other@example.com", "Misty");
+  assert.equal(owner.user.displayName, "Enzo");
+  error(await backend.request("/auth/me", { method: "PATCH", body: { displayName: "Outro" } }), 401, "UNAUTHORIZED");
+  for (const displayName of [undefined, "", "A", null, 42, "a".repeat(41)]) {
+    error(await backend.request("/auth/me", {
+      method: "PATCH", token: owner.token, body: { displayName },
+    }), 400, "VALIDATION_ERROR");
+  }
+  const changed = await backend.request("/auth/me", {
+    method: "PATCH", token: owner.token,
+    // Campos extras não alteram a identidade escolhida pela sessão.
+    body: { displayName: "  Treinador Enzo  ", id: other.user.id, email: other.user.email },
+  });
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body.user, { ...owner.user, displayName: "Treinador Enzo" });
+  assert.deepEqual((await backend.request("/auth/me", { token: other.token })).body.user, other.user);
+  assert.deepEqual((await backend.request("/auth/me", { token: owner.token })).body.user, changed.body.user);
+  const login = await backend.request("/auth/login", {
+    method: "POST", body: { email: owner.user.email, password },
+  });
+  assert.equal(login.body.user.displayName, "Treinador Enzo");
+});
+
+test("team names and profile edits remain after restarting the backend", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "poketeam-names-"));
+  const databasePath = join(directory, "test.sqlite");
+  let backend = await start(databasePath);
+  t.after(async () => {
+    if (backend) await backend.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const session = await register(backend, "trainer@example.com", "Enzo");
+  const created = await backend.request("/teams", {
+    method: "POST", token: session.token, body: { name: "Equipe inicial", members },
+  });
+  const updated = await backend.request(`/teams/${created.body.team.id}`, {
+    method: "PUT", token: session.token, body: { name: "Equipe renovada", members: [...members].reverse() },
+  });
+  const profile = await backend.request("/auth/me", {
+    method: "PATCH", token: session.token, body: { displayName: "Enzo Sousa" },
+  });
+  await backend.stop();
+  backend = undefined;
+  backend = await start(databasePath);
+  assert.deepEqual((await backend.request("/teams", { token: session.token })).body.teams, [updated.body.team]);
+  assert.deepEqual((await backend.request("/auth/me", { token: session.token })).body.user, profile.body.user);
+  assert.equal((await backend.request("/auth/login", {
+    method: "POST", body: { email: session.user.email, password },
+  })).body.user.displayName, "Enzo Sousa");
+});
+
+test("schema V1 migrates to V2 without losing accounts, password hashes, sessions or teams", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "poketeam-migration-"));
+  const databasePath = join(directory, "legacy.sqlite");
+  let backend;
+  t.after(async () => {
+    if (backend) await backend.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const legacy = new DatabaseSync(databasePath);
+  legacy.exec(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE users (
+      id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE,
+      password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE sessions (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX sessions_user ON sessions(user_id);
+    CREATE INDEX sessions_expiry ON sessions(expires_at);
+    CREATE TABLE teams (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      members TEXT NOT NULL CHECK (json_valid(members)), created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX teams_user ON teams(user_id, created_at DESC);
+    PRAGMA user_version = 1;
+  `);
+  const { salt, hash } = await hashPassword(password);
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = Date.now() + 86_400_000;
+  legacy.prepare("INSERT INTO users VALUES (?, ?, ?, ?, ?)")
+    .run("legacy-user", "legacy@example.com", salt, hash, Date.now());
+  legacy.prepare("INSERT INTO sessions VALUES (?, ?, ?)").run(tokenHash(token), "legacy-user", expiresAt);
+  legacy.prepare("INSERT INTO teams VALUES (?, ?, ?, ?)").run("legacy-team", "legacy-user", JSON.stringify(members), Date.now());
+  legacy.close();
+
+  backend = await start(databasePath);
+  assert.equal(backend.db.prepare("PRAGMA user_version").get().user_version, 2);
+  assert.deepEqual(backend.db.prepare("PRAGMA foreign_key_check").all(), []);
+  const stored = backend.db.prepare("SELECT password_salt, password_hash FROM users WHERE id = ?").get("legacy-user");
+  assert.equal(stored.password_salt, salt);
+  assert.equal(stored.password_hash, hash);
+  assert.equal(backend.db.prepare("SELECT expires_at FROM sessions WHERE token_hash = ?").get(tokenHash(token)).expires_at, expiresAt);
+  assert.deepEqual((await backend.request("/auth/me", { token })).body.user, {
+    id: "legacy-user", email: "legacy@example.com", displayName: "Treinador",
+  });
+  assert.deepEqual((await backend.request("/teams", { token })).body.teams, [{
+    id: "legacy-team", name: "Meu time", members,
+  }]);
+  assert.equal((await backend.request("/auth/login", {
+    method: "POST", body: { email: "legacy@example.com", password },
+  })).status, 200);
+  await backend.request("/teams/legacy-team", {
+    method: "PUT", token, body: { name: "Time migrado", members },
+  });
+  await backend.request("/auth/me", { method: "PATCH", token, body: { displayName: "Treinador veterano" } });
+  await backend.stop();
+  backend = undefined;
+  backend = await start(databasePath);
+  assert.equal((await backend.request("/teams/legacy-team", { token })).body.team.name, "Time migrado");
+  assert.equal((await backend.request("/auth/me", { token })).body.user.displayName, "Treinador veterano");
+  assert.equal(backend.db.prepare("PRAGMA user_version").get().user_version, 2);
 });

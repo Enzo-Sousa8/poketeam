@@ -1,23 +1,11 @@
 export const colors = {
-  text: "#1c2120",
-  white: "#ffffff",
-  dark: "#3b3532",
-  red: "#f34442",
-  coral: "#ea4a4a",
-  purple: "#3a36fd",
-  yellow: "#fed722",
-  blue: "#0b7efb",
-  savedBlue: "#237ff2",
-  gray: "#d5d5d5",
-  lightGray: "#f8f8f8",
-  border: "#dedede",
-  suggestion: "#fffcee",
-  black: "#000000",
+  text: "#182235", navy: "#182235", white: "#FFFFFF", surface: "#FFFFFF",
+  background: "#F5F7FB", muted: "#748094", line: "#E4E9F1",
+  dark: "#253149", red: "#EB514D", coral: "#EB514D", purple: "#6558CA",
+  yellow: "#F8CF50", blue: "#386FCB", savedBlue: "#EAF1FF",
+  gray: "#E4E9F1", lightGray: "#F5F7FB", border: "#E4E9F1",
+  suggestion: "#FFF8DF", black: "#182235", success: "#227351",
 } as const;
-
 export const fonts = {
-  regular: "Poppins",
-  bold: "Poppins-Bold",
-  semibold: "Poppins-SemiBold",
-  tab: "OpenSans-Bold",
+  regular: "Poppins", bold: "Poppins-Bold", semibold: "Poppins-SemiBold", tab: "OpenSans-Bold",
 } as const;
