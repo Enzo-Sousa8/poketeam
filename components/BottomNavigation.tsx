@@ -17,7 +17,9 @@ export function PrototypeFooter({onTimes,onCreate}: {onTimes?:()=>void;onCreate?
   </Pressable>;
   return <View style={{height:101*s,backgroundColor:colors.dark,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:7*s}}>
     {button(0)}
-    <Image source={require("../assets/images/tab-pokeball.png")} resizeMode="contain" accessible={false} style={{width:88*s,height:88*s}}/>
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar à página inicial" disabled={!email} onPress={()=>router.navigate("/home")} style={({pressed})=>({width:88*s,height:88*s,opacity:pressed?0.7:1})}>
+      <Image source={require("../assets/images/tab-pokeball.png")} resizeMode="contain" accessible={false} style={{width:88*s,height:88*s}}/>
+    </Pressable>
     {button(1)}
   </View>;
 }
