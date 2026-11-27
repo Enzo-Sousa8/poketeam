@@ -3,7 +3,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/services/firebase";
 import { cadastrarUsuario, entrarUsuario, sairUsuario, traduzirErroAuth } from "@/services/auth";
 import { createTeam, deleteTeam, listFeaturedTeams, listTeams, updateTeam, type Catalogue } from "@/services/teams";
-import { compactDraft, emptyDraft, replaceMember, swapTeamMembers, toDraft, type Slot, type Team } from "@/data/teams";
+import { compactDraft, emptyDraft, replaceMember, swapTeamMembers, toDraft, insertDraftPokemon, nextDraftSlot, type Slot, type Team } from "@/data/teams";
 import type { PokemonId } from "@/data/pokemon";
 
 export function errorMessage(error: unknown): string {
@@ -30,6 +30,9 @@ function useProviderState() {
   const [draft, setDraft] = useState<Slot[]>(emptyDraft);
   const draftRef = useRef<Slot[]>(emptyDraft());
   const [selectedSlot, setSelectedSlot] = useState(0);
+  const editLimitRef = useRef(6);
+  const preferredSlot = useRef<number | null>(null);
+  const [editingSize,setEditingSize] = useState(0);
   const [draftRevision, setDraftRevision] = useState(0);
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -38,6 +41,7 @@ function useProviderState() {
   const [removingIds, setRemovingIds] = useState<string[]>([]);
   const changeDraft = useCallback((next: Slot[]) => { draftRef.current = next; setDraft(next); }, []);
   const resetDraft = useCallback(() => {
+    editLimitRef.current=6; preferredSlot.current=null; setEditingSize(0);
     changeDraft(emptyDraft()); setSelectedSlot(0); setEditingTeamId(null); setDraftRevision(v => v + 1);
   }, [changeDraft]);
   const applyUser = useCallback((next: User | null) => {
@@ -85,6 +89,7 @@ function useProviderState() {
   const startNewTeam = useCallback(() => { if (!savingRef.current) resetDraft(); }, [resetDraft]);
   const editTeam = useCallback((team: Team) => {
     if (savingRef.current || removingRef.current.has(team.id)) return;
+    editLimitRef.current=team.members.length; preferredSlot.current=null; setEditingSize(team.members.length);
     changeDraft(toDraft(team.members)); setSelectedSlot(0); setEditingTeamId(team.id); setDraftRevision(v => v+1);
   }, [changeDraft]);
   const selectSlot = useCallback((index: number) => {
@@ -102,11 +107,25 @@ function useProviderState() {
     changeDraft(swapTeamMembers(draftRef.current,from,to));
     setSelectedSlot(i => i === from ? to : i === to ? from : i);
   }, [changeDraft,editingTeamId]);
+  const addPokemon = useCallback((id:PokemonId)=>{
+    if(savingRef.current)return;
+    const next=insertDraftPokemon(draftRef.current,id,editLimitRef.current,preferredSlot.current);
+    preferredSlot.current=null;
+    changeDraft(next);
+    setSelectedSlot(Math.max(0,nextDraftSlot(next,editLimitRef.current,null)));
+  },[changeDraft]);
+  const clearSlot = useCallback((index:number)=>{
+    if(savingRef.current || !Number.isInteger(index) || index<0 || index>=editLimitRef.current || draftRef.current[index]===null)return;
+    preferredSlot.current=index;
+    changeDraft(draftRef.current.map((id,i)=>i===index?null:id));
+    setSelectedSlot(index);
+  },[changeDraft]);
   const saveDraft = useCallback(async () => {
     const uid = active.current?.uid;
     if (!uid) throw new Error("Entre para salvar um time.");
     if (savingRef.current) throw new Error("O time já está sendo salvo.");
     const members = compactDraft(draftRef.current), v = version.current;
+    if(editingTeamId && members.length!==editLimitRef.current)throw new Error("Preencha as posições removidas antes de salvar.");
     savingRef.current = true; setSaving(true);
     try {
       const team = editingTeamId ? await updateTeam(uid, editingTeamId, members) : await createTeam(uid, members);
@@ -131,8 +150,8 @@ function useProviderState() {
     } finally { if (v === version.current) { removingRef.current.delete(id); setRemovingIds([...removingRef.current]); } }
   }, [editingTeamId, resetDraft,refreshTeams]);
   return { email: user?.email ?? null, teams, teamsLoading, teamsError, catalogue, catalogueLoading, catalogueError,
-    draft, selectedSlot, draftRevision, editingTeamId, saving, removingIds, initializing, initializationError,
-    initialize, signIn, signOut, refreshTeams, refreshCatalogue, startNewTeam, editTeam, selectSlot, replaceSelected, clearSelected, swapMembers, saveDraft, removeTeam };
+    draft, selectedSlot, draftRevision, editingTeamId, editingSize, saving, removingIds, initializing, initializationError,
+    initialize, signIn, signOut, refreshTeams, refreshCatalogue, startNewTeam, editTeam, selectSlot, replaceSelected, clearSelected, swapMembers, addPokemon, clearSlot, saveDraft, removeTeam };
 }
 const AppStateContext = createContext<ReturnType<typeof useProviderState> | undefined>(undefined);
 export function AppStateProvider({children}: PropsWithChildren) {

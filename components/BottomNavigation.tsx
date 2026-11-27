@@ -1,47 +1,32 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BottomTabBarProps } from "expo-router/js-tabs";
-import { Icon } from "@/components/UI";
+import { Image, Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { colors, fonts } from "@/constants/theme";
-
-const tabs = {
-  times: { label: "Times", icon: "teams" as const },
-  "meus-times": { label: "Meus times", icon: "shield" as const },
-  criar: { label: "Criar", icon: "plus" as const },
-};
-
-export function BottomNavigation({ state, emitter, navigateToTab }: BottomTabBarProps) {
-  return (
-    <View role="tablist" style={styles.bar}>
-      {state.routes.map((route, index) => {
-        const tab = tabs[route.name as keyof typeof tabs];
-        if (!tab) return null;
-        const selected = state.index === index;
-        return (
-          <Pressable key={route.key} accessibilityRole="tab"
-            accessibilityLabel={tab.label} accessibilityState={{ selected }}
-            onPress={() => {
-              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-              if (!selected && !event.defaultPrevented) navigateToTab(route.key);
-            }}
-            onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
-            style={({ pressed }) => [styles.tab, pressed && { opacity: 0.65 }]}
-          >
-            <View style={[styles.icon, selected && styles.activeIcon]}>
-              <Icon name={tab.icon} size={22} color={selected ? colors.red : colors.muted} />
-            </View>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.label, selected && styles.activeLabel]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+import { useDesign } from "@/hooks/useDesign";
+import { useAppState } from "@/hooks/useAppState";
+export function PrototypeFooter({onTimes,onCreate}: {onTimes?:()=>void;onCreate?:()=>void}) {
+  const {scale:s}=useDesign();
+  const {email}=useAppState();
+  const buttons = [
+    {label:"Times montados", action:onTimes ?? (()=>router.navigate("/times"))},
+    {label:"Montar times", action:onCreate ?? (()=>router.navigate("/criar"))},
+  ];
+  const button=(i:number)=><Pressable accessibilityRole="button" accessibilityLabel={buttons[i].label} disabled={!email} onPress={buttons[i].action}
+    style={{width:146*s,height:42*s,borderRadius:24*s,backgroundColor:colors.red,alignItems:"center",justifyContent:"center"}}>
+    <Text allowFontScaling={false} style={{fontFamily:fonts.tab,fontSize:16*s,color:"#fff"}}>{buttons[i].label}</Text>
+  </Pressable>;
+  return <View style={{height:101*s,backgroundColor:colors.dark,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:7*s}}>
+    {button(0)}
+    <Image source={require("../assets/images/tab-pokeball.png")} resizeMode="contain" accessible={false} style={{width:88*s,height:88*s}}/>
+    {button(1)}
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  bar: { flexDirection: "row", backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: 10, paddingHorizontal: 12, flexShrink: 0 },
-  tab: { flex: 1, minHeight: 58, alignItems: "center", justifyContent: "center", gap: 3 },
-  icon: { width: 48, height: 31, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  activeIcon: { backgroundColor: "#FDECEB" },
-  label: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted },
-  activeLabel: { color: colors.navy, fontFamily: fonts.semibold },
-});
+export function BottomNavigation({state,emitter,navigateToTab}:BottomTabBarProps) {
+  const go=(name:string)=>{
+    const route=state.routes.find(r=>r.name===name);
+    if (!route) return;
+    const event=emitter.emit({type:"tabPress",target:route.key,canPreventDefault:true});
+    if (!event.defaultPrevented && state.routes[state.index]?.key!==route.key) navigateToTab(route.key);
+  };
+  return <PrototypeFooter onTimes={()=>go("times")} onCreate={()=>go("criar")}/>;
+}

@@ -29,3 +29,14 @@ export function swapTeamMembers(slots: readonly Slot[], from: number, to: number
   }
   return next;
 }
+
+/** Preenche o último espaço liberado; caso contrário, segue a ordem da Pokédex visual. */
+export function nextDraftSlot(slots: readonly Slot[], limit: number, preferred: number | null): number {
+  if (preferred !== null && preferred >= 0 && preferred < limit && slots[preferred] === null) return preferred;
+  return slots.findIndex((id,index)=>index<limit && id===null);
+}
+export function insertDraftPokemon(slots: readonly Slot[], id: PokemonId, limit: number, preferred: number | null): Slot[] {
+  const index=nextDraftSlot(slots,limit,preferred);
+  if(index<0)throw new Error("O time está completo. Toque duas vezes em um Pokémon para substituí-lo.");
+  return replaceMember(slots,index,id,false);
+}

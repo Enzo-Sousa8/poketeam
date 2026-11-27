@@ -14,8 +14,8 @@ export default function DrawerLayout() {
       screenOptions={{
         headerShown: false,
         drawerType: "front",
-        drawerStyle: { width: Math.min(width * 0.84, 340), backgroundColor: colors.surface },
-        overlayColor: "rgba(24,34,53,0.42)",
+        drawerStyle: { width: width * (318 / 414), backgroundColor: "#f5f5f5" },
+        overlayColor: "rgba(0,0,0,0.30)",
         swipeEnabled: true,
         swipeEdgeWidth: 32,
         swipeMinDistance: 35,

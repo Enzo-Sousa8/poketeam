@@ -15,3 +15,6 @@ Coloque os PNGs em assets/pokemon/1.png até assets/pokemon/151.png (também ace
 npm test valida regras de montagem em Node; npm run typecheck verifica TypeScript. Teste em Android: cadastrar, entrar, sair, fechar e reabrir, pesquisar, criar time de 1 e 6, rejeitar repetidos, editar substituindo sem mudar tamanho, excluir, verificar isolamento entre duas contas e visualizar catálogo. Teste rules no emulador antes da entrega. O Firestore deve estar populado para o catálogo aparecer.
 ## APK
 npx eas-cli build --platform android --profile preview (requer conta Expo e configuração EAS). Teste o APK em Android.
+
+## Protótipo visual
+Telas baseadas nos oito PNGs de referência, proporção de 414 pontos. No login, toque no título Entrar ou Criar para escolher o modo; o botão permanece Entrar. O menu lateral abre por gesto. O perfil é Meus times; toque no card para editar. Na montagem, os Pokémon preenchem as posições em ordem. Dois toques liberam uma posição, priorizada na próxima escolha. Durante a edição, não é possível alterar a quantidade de membros. A barra inferior tem dois atalhos e a pokébola é decorativa. A tela Sobre abre ao tocar na marca.

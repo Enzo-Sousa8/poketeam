@@ -60,5 +60,5 @@ export default function RootLayout() {
 }
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  frame: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center" },
+  frame: { flex: 1, width: "100%", maxWidth: 414, alignSelf: "center" },
 });
