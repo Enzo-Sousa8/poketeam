@@ -21,11 +21,12 @@ export default function Login(){
           <Image source={require("../assets/images/logo-login.png")} resizeMode="contain" style={{width:146*s,height:146*s}}/>
           <Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:46*s,color:colors.text,marginTop:17*s,letterSpacing:-1*s}}>PokeTeam</Text>
           <View style={{flex:1,minHeight:75*s}}/>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",marginBottom:36*s,width:330*s}}>
-            <Pressable accessibilityRole="button" accessibilityState={{selected:mode==="login"}} disabled={busy} onPress={()=>{setMode("login");setError(false);}}><Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:45*s,color:colors.text,letterSpacing:-1.7*s,textDecorationLine:mode==="login"?"none":"underline"}}>Entrar</Text></Pressable>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",marginBottom:6*s,width:330*s}}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Selecionar modo de login" accessibilityState={{selected:mode==="login"}} disabled={busy} onPress={()=>{setMode("login");setError(false);}}><Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:45*s,color:mode==="login"?colors.red:colors.text,letterSpacing:-1.7*s,textDecorationLine:mode==="login"?"underline":"none"}}>Entrar</Text></Pressable>
             <Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:45*s,color:colors.text}}> / </Text>
-            <Pressable accessibilityRole="button" accessibilityState={{selected:mode==="register"}} disabled={busy} onPress={()=>{setMode("register");setError(false);}}><Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:45*s,color:colors.text,letterSpacing:-1.7*s,textDecorationLine:mode==="register"?"underline":"none"}}>Criar</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Selecionar modo de cadastro" accessibilityState={{selected:mode==="register"}} disabled={busy} onPress={()=>{setMode("register");setError(false);}}><Text allowFontScaling={false} style={{fontFamily:fonts.bold,fontSize:45*s,color:mode==="register"?colors.red:colors.text,letterSpacing:-1.7*s,textDecorationLine:mode==="register"?"underline":"none"}}>Criar</Text></Pressable>
           </View>
+          <Text accessibilityLiveRegion="polite" style={{fontFamily:fonts.regular,fontSize:12*s,color:colors.dark,textAlign:"center",marginBottom:18*s}}>{mode==="login"?"Toque em Criar para cadastrar uma conta.":"Cadastro: informe um email e uma senha de 6 ou mais caracteres."}</Text>
           <View style={{width:"100%"}}>
             <Text style={label}>EMAIL</Text>
             <TextInput accessibilityLabel="Email" value={email} onChangeText={setEmail} editable={!busy} placeholder="Seu email" placeholderTextColor="#666" autoCapitalize="none" keyboardType="email-address" autoComplete="email" autoCorrect={false} style={field}/>
@@ -33,7 +34,7 @@ export default function Login(){
             <Text style={label}>SENHA</Text>
             <TextInput accessibilityLabel="Senha" value={password} onChangeText={setPassword} editable={!busy} placeholder="******" placeholderTextColor="#666" secureTextEntry autoCapitalize="none" autoComplete={mode==="login"?"current-password":"new-password"} onSubmitEditing={()=>void submit()} style={field}/>
             {error&&<Text accessibilityLiveRegion="polite" style={{fontFamily:fonts.regular,color:colors.red,textAlign:"center",fontSize:13*s,marginTop:8*s}}>Algo deu errado. Tente novamente.</Text>}
-            <Pressable accessibilityRole="button" accessibilityState={{busy}} disabled={busy} onPress={()=>void submit()} style={{height:48*s,marginHorizontal:11*s,marginTop:32*s,backgroundColor:colors.red,borderRadius:9*s,alignItems:"center",justifyContent:"center",opacity:busy?0.6:1}}>
+            <Pressable accessibilityRole="button" accessibilityLabel={mode==="register"?"Criar conta":"Entrar na conta"} accessibilityState={{busy}} disabled={busy} onPress={()=>void submit()} style={{height:48*s,marginHorizontal:11*s,marginTop:32*s,backgroundColor:colors.red,borderRadius:9*s,alignItems:"center",justifyContent:"center",opacity:busy?0.6:1}}>
               <Text style={{fontFamily:fonts.semibold,fontSize:14*s,color:"#fff"}}>Entrar</Text>
             </Pressable>
           </View>
