@@ -10,7 +10,7 @@ Instale dependências administrativas separadas: npm install --prefix scripts.
 Use credenciais administrativas locais (por exemplo, gcloud auth application-default login com uma conta autorizada, ou GOOGLE_APPLICATION_CREDENTIALS apontando para uma chave mantida fora do repositório). Nunca envie a chave ao GitHub ou ao aplicativo.
 Execute node scripts/seed.mjs a partir da raiz. O script grava os 151 Pokémon, sem apagar times pessoais. Para os times editoriais, preencha scripts/featuredTeams.json com objetos como {"id":"popular-1","category":"popular","pokemonIds":[25,6,94]} ou category "antiMeta". O exemplo é ilustrativo; o arquivo começa vazio.
 ## Imagens
-Coloque os PNGs em assets/pokemon/001.png até assets/pokemon/151.png; execute npm run images:map e versione os arquivos e data/pokemonImages.ts. Até lá quatro sprites legados são usados, os demais têm ícone provisório.
+Coloque os PNGs em assets/pokemon/1.png até assets/pokemon/151.png (também aceita 001.png, 002.png etc. e extensão PNG maiúscula); execute npm run images:map e versione os arquivos e data/pokemonImages.ts. Até lá quatro sprites legados são usados, os demais têm ícone provisório.
 ## Testes
 npm test valida regras de montagem em Node; npm run typecheck verifica TypeScript. Teste em Android: cadastrar, entrar, sair, fechar e reabrir, pesquisar, criar time de 1 e 6, rejeitar repetidos, editar substituindo sem mudar tamanho, excluir, verificar isolamento entre duas contas e visualizar catálogo. Teste rules no emulador antes da entrega. O Firestore deve estar populado para o catálogo aparecer.
 ## APK
