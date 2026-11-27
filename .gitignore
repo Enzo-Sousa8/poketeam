@@ -12,3 +12,9 @@ dist-android/
 
 expo-env.d.ts
 # @end expo-cli
+
+# Credenciais administrativas locais (nunca versionar)
+*service-account*.json
+*firebase-adminsdk*.json
+firebase-debug.log
+firestore-debug.log

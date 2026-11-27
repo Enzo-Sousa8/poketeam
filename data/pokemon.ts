@@ -1,76 +1,12 @@
 import type { ImageSourcePropType } from "react-native";
-
-export type PokemonId =
-  | "landorus"
-  | "incineroar"
-  | "tornadus"
-  | "machamp"
-  | "buzzwole"
-  | "rillaboom"
-  | "pikachu"
-  | "golem"
-  | "gengar";
-
-export interface Pokemon {
-  id: PokemonId;
-  name: string;
-  image: ImageSourcePropType;
+import kanto from "./kanto.json";
+import { pokemonImages } from "./pokemonImages";
+export type PokemonId = number;
+export interface Pokemon { id: PokemonId; name: string; image: ImageSourcePropType }
+const fallback = require("../assets/images/tab-pokeball.png");
+export const pokemonById: Record<number, Pokemon> = Object.fromEntries(
+  kanto.map(({ id, name }) => [id, { id, name, image: pokemonImages[id] ?? fallback }])
+);
+export function isPokemonId(value: unknown): value is PokemonId {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 151;
 }
-
-// Images remain bundled while the API supplies the searchable catalogue.
-export const pokemonById: Record<PokemonId, Pokemon> = {
-  landorus: {
-    id: "landorus",
-    name: "Landorus",
-    image: require("../assets/images/landorus.png"),
-  },
-  incineroar: {
-    id: "incineroar",
-    name: "Incineroar",
-    image: require("../assets/images/incineroar.png"),
-  },
-  tornadus: {
-    id: "tornadus",
-    name: "Tornadus",
-    image: require("../assets/images/tornadus.png"),
-  },
-  machamp: {
-    id: "machamp",
-    name: "Machamp",
-    image: require("../assets/images/machamp.png"),
-  },
-  buzzwole: {
-    id: "buzzwole",
-    name: "Buzzwole",
-    image: require("../assets/images/buzzwole.png"),
-  },
-  rillaboom: {
-    id: "rillaboom",
-    name: "Rillaboom",
-    image: require("../assets/images/rillaboom.png"),
-  },
-  pikachu: {
-    id: "pikachu",
-    name: "Pikachu",
-    image: require("../assets/images/pikachu.png"),
-  },
-  golem: {
-    id: "golem",
-    name: "Golem",
-    image: require("../assets/images/golem.png"),
-  },
-  gengar: {
-    id: "gengar",
-    name: "Gengar",
-    image: require("../assets/images/gengar.png"),
-  },
-};
-
-export const initialMembers: PokemonId[] = [
-  "landorus",
-  "incineroar",
-  "tornadus",
-  "machamp",
-  "buzzwole",
-  "rillaboom",
-];

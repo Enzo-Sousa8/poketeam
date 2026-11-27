@@ -13,10 +13,8 @@
     "typecheck": "tsc --noEmit",
     "export:android": "expo export --platform android",
     "export:web": "expo export --platform web",
-    "server:install": "npm ci --prefix server",
-    "server": "npm start --prefix server",
-    "server:dev": "npm run dev --prefix server",
-    "test:server": "npm test --prefix server"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "images:map": "node scripts/map-images.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

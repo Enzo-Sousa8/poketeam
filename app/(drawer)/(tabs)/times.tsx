@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Screen } from "@/components/Screen";
 import { TeamCard } from "@/components/TeamCard";
@@ -15,17 +14,16 @@ type Category = "all" | "popular" | "antiMeta";
 const categories: { id: Category; label: string }[] = [{ id: "all", label: "Todos" }, { id: "popular", label: "Populares" }, { id: "antiMeta", label: "Anti-meta" }];
 
 export default function Times() {
-  const { catalogue, catalogueLoading, catalogueError, refreshCatalogue, loadDraft } = useAppState();
+  const { catalogue, catalogueLoading, catalogueError, refreshCatalogue } = useAppState();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const normalized = query.trim().toLocaleLowerCase();
-  const matches = (team: Team) => `${team.name} ${team.members.map((id) => pokemonById[id].name).join(" ")}`.toLocaleLowerCase().includes(normalized);
+  const matches = (team: Team) => team.members.map(id => pokemonById[id]?.name ?? "").join(" ").toLocaleLowerCase().includes(normalized);
   const popular = category === "antiMeta" ? [] : catalogue.popular.filter(matches);
   const antiMeta = category === "popular" ? [] : catalogue.antiMeta.filter(matches);
   const resultCount = popular.length + antiMeta.length;
   const hasCatalogue = catalogue.popular.length + catalogue.antiMeta.length > 0;
 
-  function useTeam(team: Team) { loadDraft(team); router.navigate("/criar"); }
   function section(title: string, subtitle: string, icon: "star" | "shield", teams: Team[]) {
     if (!teams.length) return null;
     return <View style={styles.section}>
@@ -34,7 +32,7 @@ export default function Times() {
         <View style={{ flex: 1 }}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{subtitle}</Text></View>
         <Text style={styles.count}>{teams.length}</Text>
       </View>
-      {teams.map((team) => <TeamCard key={team.id} members={team.members} name={team.name} variant="catalogue" actions={<Button title="Usar este time" icon="arrowRight" variant="secondary" accessibilityLabel={`Usar time ${team.name}`} onPress={() => useTeam(team)} />} />)}
+      {teams.map((team, index) => <TeamCard key={team.id} members={team.members} eyebrow={`TIME ${index + 1}`} variant="catalogue" />)}
     </View>;
   }
 
@@ -42,8 +40,8 @@ export default function Times() {
     <BrandHeader />
     <ScrollView refreshControl={<RefreshControl refreshing={catalogueLoading} onRefresh={() => void refreshCatalogue()} tintColor={colors.red} />} contentContainerStyle={styles.content}>
       <PageHeading eyebrow="ENCONTRE INSPIRAÇÃO" title="Explorar times" subtitle="Uma boa equipe pode ser o seu ponto de partida." />
-      <View style={styles.catalogueNote}><View style={styles.noteIcon}><Icon name="teams" size={24} color="#A47716" /></View><View style={{ flex: 1 }}><Text style={styles.noteTitle}>Escolha. Adapte. Faça seu.</Text><Text style={styles.noteCopy}>Use uma formação do catálogo e personalize antes de salvar.</Text></View></View>
-      <Field label="Buscar no catálogo" accessibilityLabel="Buscar no catálogo" placeholder="Nome do time ou Pokémon..." value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} />
+      <View style={styles.catalogueNote}><View style={styles.noteIcon}><Icon name="teams" size={24} color="#A47716" /></View><View style={{ flex: 1 }}><Text style={styles.noteTitle}>Explore as formações.</Text><Text style={styles.noteCopy}>Consulte os times populares e anti-meta.</Text></View></View>
+      <Field label="Buscar no catálogo" accessibilityLabel="Buscar no catálogo" placeholder="Nome do Pokémon..." value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} />
       <View style={styles.filters}>
         {categories.map(({ id, label }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Filtrar por ${label}`} accessibilityState={{ selected: category === id }} onPress={() => setCategory(id)} style={({ pressed }) => [styles.chip, { backgroundColor: category === id ? colors.navy : colors.surface, borderColor: category === id ? colors.navy : colors.line, opacity: pressed ? 0.75 : 1 }]}><Text style={[styles.chipText, { color: category === id ? colors.white : colors.muted }]}>{label}</Text></Pressable>)}
       </View>
@@ -57,7 +55,7 @@ export default function Times() {
       </View>}
       {section("Times populares", "Ideias para começar sua coleção", "star", popular)}
       {section("Times anti-meta", "Experimente uma formação diferente", "shield", antiMeta)}
-      {hasCatalogue && <View style={styles.disclaimer}><Icon name="info" size={15} color={colors.muted} /><Text style={styles.disclaimerText}>Seleções de exemplo para inspirar sua montagem. As categorias não representam um ranking competitivo atualizado.</Text></View>}
+      {hasCatalogue && <View style={styles.disclaimer}><Icon name="info" size={15} color={colors.muted} /><Text style={styles.disclaimerText}>Seleções predefinidas para inspirar sua montagem. As categorias não representam um ranking competitivo atualizado.</Text></View>}
     </ScrollView>
   </Screen>;
 }

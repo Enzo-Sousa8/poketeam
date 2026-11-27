@@ -9,9 +9,9 @@ import { pokemonById } from "@/data/pokemon";
 import { useAppState } from "@/hooks/useAppState";
 
 export default function Home() {
-  const { displayName, teams, teamsLoading, teamsError, refreshTeams, startNewTeam, editTeam } = useAppState();
+  const { email, teams, teamsLoading, teamsError, refreshTeams, startNewTeam, editTeam } = useAppState();
   function create() { startNewTeam(); router.push("/criar"); }
-  const firstName = displayName.trim().split(/\s+/)[0] || "Treinador";
+  const firstName = email?.split("@")[0] || "Treinador";
   return (
     <Screen>
       <BrandHeader />
@@ -22,7 +22,7 @@ export default function Home() {
           <Image source={require("../../assets/images/logo-yellow.png")} style={styles.heroLogo} />
           <View style={styles.badge}><View style={styles.badgeDot} /><Text style={styles.badgeText}>UM NOVO TIME, UMA NOVA IDEIA</Text></View>
           <Text style={styles.heroTitle}>Sua próxima{"\n"}vitória começa aqui.</Text>
-          <Text style={styles.heroCopy}>Escolha seis Pokémon e faça{"\n"}a estratégia ser sua.</Text>
+          <Text style={styles.heroCopy}>Escolha até seis Pokémon e faça{"\n"}a estratégia ser sua.</Text>
           <Button title="Montar novo time" icon="plus" variant="secondary" onPress={create} style={{ alignSelf: "flex-start", marginTop: 22 }} />
         </View>
 
@@ -54,13 +54,13 @@ export default function Home() {
           <Button title="Criar meu primeiro time" variant="ghost" icon="arrowRight" onPress={create} />
         </View>}
         <View style={{ gap: 12 }}>
-          {teams.slice(0, 2).map((team) => <Pressable key={team.id} accessibilityRole="button"
-            accessibilityLabel={`Editar time ${team.name}`} onPress={() => { editTeam(team); router.push("/criar"); }}
+          {teams.slice(0, 2).map((team, index) => <Pressable key={team.id} accessibilityRole="button"
+            accessibilityLabel={`Editar time ${index + 1}`} onPress={() => { editTeam(team); router.push("/criar"); }}
             style={({ pressed }) => [styles.recent, pressed && { opacity: 0.75 }]}>
             <View style={styles.recentTop}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={styles.recentTitle}>{team.name}</Text>
-                <Text style={styles.recentCaption}>6 Pokémon · Seu time</Text>
+                <Text numberOfLines={1} style={styles.recentTitle}>Time {index + 1}</Text>
+                <Text style={styles.recentCaption}>{team.members.length} Pokémon · Seu time</Text>
               </View>
               <View style={styles.editIcon}><Icon name="edit" size={17} color={colors.muted} /></View>
             </View>

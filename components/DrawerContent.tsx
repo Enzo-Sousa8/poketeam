@@ -9,7 +9,7 @@ import { colors, fonts } from "@/constants/theme";
 import { errorMessage, useAppState } from "@/hooks/useAppState";
 
 export function DrawerContent({ navigation }: DrawerContentComponentProps) {
-  const { email, displayName, teams, signOut, startNewTeam } = useAppState();
+  const { email, teams, signOut, startNewTeam } = useAppState();
   const pathname = usePathname();
   const open = useDrawerStatus() === "open";
   const [signingOut, setSigningOut] = useState(false);
@@ -52,9 +52,9 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable accessibilityRole="button" accessibilityLabel="Abrir meu perfil" disabled={signingOut}
           onPress={() => { navigation.closeDrawer(); router.navigate("/perfil"); }} style={styles.profile}>
-          <View style={styles.avatar}><Text style={styles.initial}>{(displayName || email || "T").charAt(0).toUpperCase()}</Text></View>
+          <View style={styles.avatar}><Text style={styles.initial}>{(email || "T").charAt(0).toUpperCase()}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={styles.name}>{displayName || "Treinador"}</Text>
+            <Text numberOfLines={1} style={styles.name}>Minha conta</Text>
             <Text numberOfLines={1} style={styles.email}>{email}</Text>
           </View>
           <Icon name="chevronRight" size={18} color={colors.muted} />

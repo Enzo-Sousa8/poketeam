@@ -2,11 +2,12 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { colors, fonts } from "@/constants/theme";
-import { pokemonById, type PokemonId } from "@/data/pokemon";
+import { pokemonById } from "@/data/pokemon";
+import type { Slot } from "@/data/teams";
 import { Button, Icon } from "@/components/UI";
 
 export type TeamCardProps = {
-  members: PokemonId[];
+  members: Slot[];
   name?: string;
   eyebrow?: string;
   scale?: number;
@@ -21,7 +22,7 @@ export type TeamCardProps = {
 };
 
 type SlotProps = {
-  member: PokemonId;
+  member: Slot;
   index: number;
   columnStride: number;
   rowStride: number;
@@ -34,7 +35,7 @@ type SlotProps = {
 };
 
 function PokemonSlot({ member, index, columnStride, rowStride, builder, selected, disabled, onSelect, onSwap, onDraggingChange }: SlotProps) {
-  const pokemon = pokemonById[member];
+  const pokemon = member === null ? undefined : pokemonById[member];
   const translation = useRef(new Animated.ValueXY()).current;
   const enlargement = useRef(new Animated.Value(1)).current;
   const [dragging, setDragging] = useState(false);
@@ -73,8 +74,8 @@ function PokemonSlot({ member, index, columnStride, rowStride, builder, selected
       onPress={() => onSelect?.(index)}
       accessible
       accessibilityRole={onSelect ? "button" : "image"}
-      accessibilityLabel={`${pokemon.name}, posição ${index + 1}`}
-      accessibilityHint={onSelect ? "Toque para selecionar. Segure e arraste para trocar de posição." : undefined}
+      accessibilityLabel={`${pokemon?.name ?? "Vazio"}, posição ${index + 1}`}
+      accessibilityHint={onSelect ? (onSwap ? "Toque para selecionar. Segure e arraste para trocar de posição." : "Toque para selecionar.") : undefined}
       accessibilityState={onSelect ? { selected, disabled } : undefined}
       accessibilityActions={onSwap ? [
         { name: "move_previous", label: "Mover para a posição anterior" },
@@ -87,8 +88,8 @@ function PokemonSlot({ member, index, columnStride, rowStride, builder, selected
       }}
     >
       {builder && <Text style={[styles.position, selected && { color: colors.red }]}>{String(index + 1).padStart(2, "0")}</Text>}
-      <Image source={pokemon.image} resizeMode="contain" accessible={false} style={styles.sprite} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.pokemonName, selected && builder && { color: colors.red }]}>{pokemon.name}</Text>
+      {pokemon ? <Image source={pokemon.image} resizeMode="contain" accessible={false} style={styles.sprite} /> : <Icon name="plus" size={28} color={colors.muted} />}
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.pokemonName, selected && builder && { color: colors.red }]}>{pokemon?.name ?? "Vazio"}</Text>
     </Pressable>
   </Animated.View>;
   return <View style={styles.slot}>{onSwap ? <GestureDetector gesture={pan}>{tile}</GestureDetector> : tile}</View>;
@@ -105,14 +106,14 @@ export function TeamCard({ members, name, eyebrow, variant = "catalogue", action
         {eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         {name && <Text accessibilityRole="header" style={styles.teamName}>{name}</Text>}
       </View>
-      <View style={styles.count}><Icon name="teams" size={14} color={colors.muted} /><Text style={styles.countText}>6</Text></View>
+      <View style={styles.count}><Icon name="teams" size={14} color={colors.muted} /><Text style={styles.countText}>{members.filter(id => id !== null).length}</Text></View>
     </View>}
     {[0, 1].map((row) => <View key={row} style={[styles.row, { marginTop: row ? 8 : 0, zIndex: draggingIndex !== null && Math.floor(draggingIndex / 3) === row ? 30 : 2 - row }]}>
-      {members.slice(row * 3, row * 3 + 3).map((member, column) => <PokemonSlot
+      {Array.from({length: 3}, (_, column) => members[row * 3 + column] ?? null).map((member, column) => <PokemonSlot
         key={row * 3 + column} member={member} index={row * 3 + column}
         columnStride={columnStride} rowStride={builder ? 120 : 108} builder={builder}
         selected={selectedSlot === row * 3 + column} disabled={disabled}
-        onSelect={builder ? onSelectSlot : undefined} onSwap={builder ? onSwap : undefined}
+        onSelect={builder && (onSwap || member !== null) ? onSelectSlot : undefined} onSwap={builder ? onSwap : undefined}
         onDraggingChange={setDraggingIndex}
       />)}
     </View>)}

@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Screen } from "@/components/Screen";
@@ -12,35 +12,23 @@ import type { Team } from "@/data/teams";
 import { errorMessage, useAppState } from "@/hooks/useAppState";
 
 export default function MeusTimes() {
-  const { email, teams, removeTeam, removingIds, teamsLoading, teamsError, refreshTeams, startNewTeam, editTeam, duplicateTeam } = useAppState();
+  const { email, teams, removeTeam, removingIds, teamsLoading, teamsError, refreshTeams, startNewTeam, editTeam } = useAppState();
   const [query, setQuery] = useState("");
   const [operationError, setOperationError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Team | null>(null);
-  const [duplicatingIds, setDuplicatingIds] = useState<string[]>([]);
-  const duplicating = useRef(new Set<string>());
   const normalized = query.trim().toLocaleLowerCase();
-  const filtered = teams.filter((team) => `${team.name} ${team.members.map((id) => pokemonById[id].name).join(" ")}`.toLocaleLowerCase().includes(normalized));
+  const filtered = teams.filter((team) => team.members.map(id => pokemonById[id]?.name ?? "").join(" ").toLocaleLowerCase().includes(normalized));
   const deleting = Boolean(deleteTarget && removingIds.includes(deleteTarget.id));
 
   function create() { startNewTeam(); router.navigate("/criar"); }
-  async function duplicate(team: Team) {
-    if (duplicating.current.has(team.id)) return;
-    duplicating.current.add(team.id);
-    setDuplicatingIds([...duplicating.current]);
-    setOperationError(null);
-    setSuccess(null);
-    try { await duplicateTeam(team); setSuccess(`Uma cópia de “${team.name}” foi salva.`); }
-    catch (error) { setOperationError(errorMessage(error)); }
-    finally { duplicating.current.delete(team.id); setDuplicatingIds([...duplicating.current]); }
-  }
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
     setOperationError(null);
     setSuccess(null);
     try {
       await removeTeam(deleteTarget.id);
-      setSuccess(`“${deleteTarget.name}” foi excluído.`);
+      setSuccess("Time excluído.");
       setDeleteTarget(null);
     } catch (error) { setOperationError(errorMessage(error)); }
   }
@@ -61,32 +49,29 @@ export default function MeusTimes() {
         <Button title="Novo time" icon="plus" onPress={create} style={{ flex: 1 }} />
         <Button title="Atualizar" icon="refresh" variant="secondary" onPress={() => void refreshTeams()} loading={teamsLoading} accessibilityLabel="Atualizar meus times" />
       </View>
-      {teams.length > 0 && <Field label="Buscar nos meus times" accessibilityLabel="Buscar nos meus times" placeholder="Nome do time ou Pokémon..." value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} />}
+      {teams.length > 0 && <Field label="Buscar nos meus times" accessibilityLabel="Buscar nos meus times" placeholder="Nome do Pokémon..." value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} />}
       <RequestStatus loading={teamsLoading && teams.length === 0} error={teamsError} onRetry={() => void refreshTeams()} />
       {!deleteTarget && <RequestStatus error={operationError} />}
       {success && <View style={styles.success} accessibilityLiveRegion="polite"><Icon name="check" size={16} color={colors.success} /><Text style={styles.successText}>{success}</Text></View>}
       {!teamsLoading && !teamsError && teams.length === 0 && <View style={styles.empty}>
         <View style={styles.emptyArt}><Icon name="teams" size={36} color={colors.red} /></View>
         <Text accessibilityRole="header" style={styles.emptyTitle}>Seu primeiro time começa aqui</Text>
-        <Text style={styles.emptyCopy}>Escolha seus seis Pokémon favoritos e guarde sua formação para acessar quando quiser.</Text>
+        <Text style={styles.emptyCopy}>Escolha até seis Pokémon favoritos e guarde sua formação para acessar quando quiser.</Text>
         <Button title="Montar primeiro time" icon="plus" onPress={create} />
       </View>}
       {teams.length > 0 && <View style={styles.listHeading}><Text style={styles.listLabel}>{normalized ? "RESULTADOS DA BUSCA" : "SEUS TIMES SALVOS"}</Text><Text style={styles.listCount}>{filtered.length} {filtered.length === 1 ? "time" : "times"}</Text></View>}
       {teams.length > 0 && filtered.length === 0 && <View style={styles.empty}>
         <Icon name="search" size={30} color={colors.muted} />
         <Text style={styles.emptyTitle}>Nenhum time encontrado</Text>
-        <Text style={styles.emptyCopy}>Tente outro nome de time ou Pokémon.</Text>
+        <Text style={styles.emptyCopy}>Tente outro nome de Pokémon.</Text>
         <Button title="Limpar busca" variant="secondary" onPress={() => setQuery("")} />
       </View>}
       {filtered.map((team, index) => {
-        const busy = removingIds.includes(team.id) || duplicatingIds.includes(team.id);
-        return <TeamCard key={team.id} members={team.members} name={team.name} eyebrow={`TIME ${String(index + 1).padStart(2, "0")}`} variant="saved" actions={
+        const busy = removingIds.includes(team.id);
+        return <TeamCard key={team.id} members={team.members} eyebrow={`TIME ${String(index + 1).padStart(2, "0")}`} variant="saved" actions={
           <View style={styles.cardActions}>
-            <Button title="Editar time" icon="edit" variant="secondary" accessibilityLabel={`Editar time ${team.name}`} disabled={busy} onPress={() => { editTeam(team); router.navigate("/criar"); }} style={{ flex: 1 }} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Duplicar time ${team.name}`} accessibilityState={{ disabled: busy, busy: duplicatingIds.includes(team.id) }} disabled={busy} onPress={() => void duplicate(team)} style={({ pressed }) => [styles.iconButton, { opacity: busy ? 0.5 : pressed ? 0.7 : 1 }]}>
-              {duplicatingIds.includes(team.id) ? <ActivityIndicator size="small" color={colors.muted} /> : <Icon name="copy" size={19} color={colors.navy} />}
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Excluir time ${team.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setOperationError(null); setDeleteTarget(team); }} style={({ pressed }) => [styles.iconButton, { backgroundColor: "#FFF0ED", opacity: busy ? 0.5 : pressed ? 0.7 : 1 }]}><Icon name="trash" size={19} color={colors.red} /></Pressable>
+            <Button title="Editar time" icon="edit" variant="secondary" accessibilityLabel="Editar time" disabled={busy} onPress={() => { editTeam(team); router.navigate("/criar"); }} style={{ flex: 1 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Excluir time" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setOperationError(null); setDeleteTarget(team); }} style={({ pressed }) => [styles.iconButton, { backgroundColor: "#FFF0ED", opacity: busy ? 0.5 : pressed ? 0.7 : 1 }]}><Icon name="trash" size={19} color={colors.red} /></Pressable>
           </View>
         } />;
       })}
@@ -95,7 +80,7 @@ export default function MeusTimes() {
       <View style={styles.modalBackdrop}><View style={styles.modalCard} accessibilityViewIsModal>
         <View style={styles.modalIcon}><Icon name="trash" size={26} color={colors.red} /></View>
         <Text accessibilityRole="header" style={styles.modalTitle}>Excluir este time?</Text>
-        <Text style={styles.modalCopy}>“{deleteTarget?.name}” será removido da sua coleção. Essa ação não pode ser desfeita.</Text>
+        <Text style={styles.modalCopy}>Este time será removido da sua coleção. Essa ação não pode ser desfeita.</Text>
         <RequestStatus error={operationError} />
         <Button title="Excluir time" variant="danger" icon="trash" onPress={() => void confirmDelete()} loading={deleting} accessibilityLabel="Confirmar exclusão do time" />
         <Button title="Cancelar" variant="ghost" disabled={deleting} onPress={() => setDeleteTarget(null)} />

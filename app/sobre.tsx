@@ -40,7 +40,7 @@ export default function Sobre() {
             <View style={[styles.infoIcon, { backgroundColor: "#FFF0EE" }]}><Icon name="star" size={22} color={colors.red} /></View>
             <View style={styles.infoText}>
               <Text style={styles.infoTitle}>Inspiração para começar</Text>
-              <Text style={styles.copy}>O catálogo reúne exemplos curados do protótipo. Use um deles como ponto de partida para sua montagem.</Text>
+              <Text style={styles.copy}>O catálogo reúne times populares e anti-meta predefinidos para consulta.</Text>
             </View>
           </View>
         </View>

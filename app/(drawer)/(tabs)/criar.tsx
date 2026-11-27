@@ -9,13 +9,14 @@ import { Button, Field, Icon, PageHeading } from "@/components/UI";
 import { colors, fonts } from "@/constants/theme";
 import { pokemonById, type PokemonId } from "@/data/pokemon";
 import { errorMessage, useAppState } from "@/hooks/useAppState";
-import { api } from "@/services/api";
+import { listPokemon, filterPokemon, type PokemonRecord } from "@/services/pokemon";
 
 export default function Criar() {
-  const { draft, draftName, draftRevision, setDraftName, editingTeamId, startNewTeam, selectedSlot, selectSlot, replaceSelected, swapMembers, saveDraft, saving } = useAppState();
+  const { draft, draftRevision, editingTeamId, startNewTeam, selectedSlot, selectSlot, replaceSelected, clearSelected, swapMembers, saveDraft, saving } = useAppState();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ id: PokemonId; name: string }[]>([]);
+  const [pokemon, setPokemon] = useState<PokemonRecord[]>([]);
+  const results = filterPokemon(pokemon, query);
   const [searchLoading, setSearchLoading] = useState(true);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchAttempt, setSearchAttempt] = useState(0);
@@ -25,18 +26,13 @@ export default function Criar() {
 
   useEffect(() => {
     let active = true;
-    const controller = new AbortController();
     setSearchLoading(true);
     setSearchError(null);
-    setResults([]);
-    const timer = setTimeout(() => {
-      api.searchPokemon(query, controller.signal)
-        .then(({ pokemon }) => { if (active) setResults(pokemon); })
-        .catch((error: unknown) => { if (active) setSearchError(errorMessage(error)); })
-        .finally(() => { if (active) setSearchLoading(false); });
-    }, 250);
-    return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [query, searchAttempt]);
+    listPokemon().then(items => { if (active) setPokemon(items); })
+      .catch(error => { if (active) setSearchError(errorMessage(error)); })
+      .finally(() => { if (active) setSearchLoading(false); });
+    return () => { active = false; };
+  }, [searchAttempt]);
 
   useEffect(() => {
     setQuery("");
@@ -53,7 +49,9 @@ export default function Criar() {
   }
 
   function choosePokemon(id: PokemonId) {
-    replaceSelected(id);
+    setSaveError(null);
+    setFeedback(null);
+    try { replaceSelected(id); } catch (error) { setSaveError(errorMessage(error)); return; }
     const message = `${pokemonById[id].name} na posição ${selectedSlot + 1}.`;
     setFeedback(message);
     AccessibilityInfo.announceForAccessibility(message);
@@ -68,30 +66,30 @@ export default function Criar() {
           <Text style={styles.sectionLabel}>{editingTeamId ? "EDITANDO TIME SALVO" : "NOVO TIME"}</Text>
           <Button title="Novo time" icon="plus" variant="ghost" disabled={saving} onPress={() => setConfirmNew(true)} />
         </View>
-        <Field label="Nome do time" accessibilityLabel="Nome do time" value={draftName} onChangeText={setDraftName} placeholder="Ex.: Minha equipe favorita" maxLength={60} editable={!saving} />
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>Sua formação</Text>
-          <Text style={styles.counter}>6 / 6 Pokémon</Text>
+          <Text style={styles.counter}>{draft.filter(id => id !== null).length} / 6 Pokémon</Text>
         </View>
-        <TeamCard members={draft} variant="builder" selectedSlot={selectedSlot} onSelectSlot={selectSlot} onSwap={swapMembers} disabled={saving} />
-        <View style={styles.tip}><Icon name="info" size={16} color={colors.muted} /><Text style={styles.tipText}>Toque para selecionar. Segure e arraste para reorganizar.</Text></View>
+        <TeamCard members={draft} variant="builder" selectedSlot={selectedSlot} onSelectSlot={selectSlot} onSwap={editingTeamId ? undefined : swapMembers} disabled={saving} />
+        <View style={styles.tip}><Icon name="info" size={16} color={colors.muted} /><Text style={styles.tipText}>{editingTeamId ? "Selecione um Pokémon para substituir." : "Toque para selecionar. Segure e arraste para reorganizar."}</Text></View>
         <View style={styles.reorderPanel}>
-          <View style={{ flex: 1 }}><Text style={styles.sectionLabel}>POSIÇÃO SELECIONADA</Text><Text style={styles.selectedName}>{String(selectedSlot + 1).padStart(2, "0")} · {pokemonById[draft[selectedSlot]].name}</Text></View>
-          <View style={styles.reorderButtons}>
+          <View style={{ flex: 1 }}><Text style={styles.sectionLabel}>POSIÇÃO SELECIONADA</Text><Text style={styles.selectedName}>{String(selectedSlot + 1).padStart(2, "0")} · {draft[selectedSlot] === null ? "Vazio" : pokemonById[draft[selectedSlot]!]?.name ?? "Vazio"}</Text></View>
+          {!editingTeamId && <View style={styles.reorderButtons}>
             <Button title="Anterior" icon="arrowLeft" variant="secondary" disabled={saving || selectedSlot === 0} accessibilityLabel="Mover Pokémon para a posição anterior" onPress={() => swapMembers(selectedSlot, selectedSlot - 1)} />
             <Button title="Próxima" icon="arrowRight" variant="secondary" disabled={saving || selectedSlot === 5} accessibilityLabel="Mover Pokémon para a próxima posição" onPress={() => swapMembers(selectedSlot, selectedSlot + 1)} />
-          </View>
+          </View>}
         </View>
+        {!editingTeamId && <Button title="Limpar posição" icon="trash" variant="ghost" disabled={saving || draft[selectedSlot] === null} onPress={() => { clearSelected(); setFeedback(null); setSaveError(null); }} />}
         <View style={[styles.sectionHeading, { marginTop: 8 }]}><Text style={styles.sectionTitle}>Escolher Pokémon</Text><Icon name="search" size={18} color={colors.muted} /></View>
         <Text style={styles.description}>Substitua o integrante da posição {selectedSlot + 1}.</Text>
-        <Field label="Pesquisar Pokémon" accessibilityLabel="Pesquisar Pokémon" placeholder="Nome do Pokémon..." value={query} onChangeText={(value) => { setQuery(value); setResults([]); setSearchLoading(true); setSearchError(null); }} maxLength={100} autoCapitalize="none" autoCorrect={false} />
+        <Field label="Pesquisar Pokémon" accessibilityLabel="Pesquisar Pokémon" placeholder="Nome do Pokémon..." value={query} onChangeText={setQuery} maxLength={100} autoCapitalize="none" autoCorrect={false} />
         {feedback && <View style={styles.feedback} accessibilityLiveRegion="polite"><Icon name="check" size={16} color={colors.success} /><Text style={styles.feedbackText}>{feedback}</Text></View>}
         <RequestStatus loading={searchLoading} error={searchError} onRetry={() => setSearchAttempt((attempt) => attempt + 1)} />
-        {!searchLoading && !searchError && results.length === 0 && <View style={styles.emptySearch}><Icon name="search" size={26} color={colors.muted} /><Text style={styles.selectedName}>Nenhum Pokémon encontrado</Text><Text style={styles.description}>Tente outro nome entre os nove Pokémon disponíveis.</Text></View>}
+        {!searchLoading && !searchError && results.length === 0 && <View style={styles.emptySearch}><Icon name="search" size={26} color={colors.muted} /><Text style={styles.selectedName}>Nenhum Pokémon encontrado</Text><Text style={styles.description}>{pokemon.length ? "Tente outro nome." : "O catálogo ainda está vazio no Firebase."}</Text></View>}
         <View style={{ gap: 8 }}>
           {results.map(({ id, name }) => <Pressable
             key={id} accessibilityRole="button" accessibilityLabel={`Selecionar ${name} para posição ${selectedSlot + 1}`}
-            disabled={saving} accessibilityState={{ disabled: saving }} onPress={() => choosePokemon(id)}
+            disabled={saving || draft.some((member, i) => i !== selectedSlot && member === id)} accessibilityState={{ disabled: saving || draft.some((member, i) => i !== selectedSlot && member === id) }} onPress={() => choosePokemon(id)}
             style={({ pressed }) => [styles.pokemonOption, { opacity: saving ? 0.5 : 1, backgroundColor: pressed ? "#FFF0ED" : colors.surface }]}
           >
             <View style={styles.optionImage}><Image source={pokemonById[id].image} style={{ width: 44, height: 44 }} resizeMode="contain" accessible={false} /></View>
@@ -102,7 +100,7 @@ export default function Criar() {
       </ScrollView>
       <View style={styles.saveBar}>
         <RequestStatus error={saveError} />
-        <Button title={editingTeamId ? "Salvar alterações" : "Salvar time"} accessibilityLabel={editingTeamId ? "Salvar alterações" : "Salvar time"} icon="check" onPress={() => void save()} loading={saving} disabled={!draftName.trim()} />
+        <Button title={editingTeamId ? "Salvar alterações" : "Salvar time"} accessibilityLabel={editingTeamId ? "Salvar alterações" : "Salvar time"} icon="check" onPress={() => void save()} loading={saving} disabled={!draft.some(id => id !== null)} />
         <Text style={styles.saveHint}>{editingTeamId ? "As alterações atualizam seu time salvo." : "Seu time ficará disponível em Meus times."}</Text>
       </View>
     </KeyboardAvoidingView>

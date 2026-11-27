@@ -15,7 +15,7 @@ export function Screen({ children }: PropsWithChildren) {
         duration: reduced ? 0 : 180,
         useNativeDriver: Platform.OS !== "web",
       }).start();
-    });
+    }).catch(() => { if (!disposed) opacity.setValue(1); });
     return () => {
       disposed = true;
       opacity.stopAnimation();

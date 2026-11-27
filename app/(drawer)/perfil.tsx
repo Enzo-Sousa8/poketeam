@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
 import {
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,57 +8,27 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { BrandHeader } from "@/components/BrandHeader";
-import { RequestStatus } from "@/components/RequestStatus";
 import { Screen } from "@/components/Screen";
-import { Button, Field, Icon, PageHeading } from "@/components/UI";
+import { Button, Icon, PageHeading } from "@/components/UI";
 import { colors, fonts } from "@/constants/theme";
-import { errorMessage, useAppState } from "@/hooks/useAppState";
+import { useAppState } from "@/hooks/useAppState";
 
 export default function Perfil() {
-  const { email, displayName, teams, teamsLoading, teamsError, updateProfile, profileSaving } = useAppState();
-  const [name, setName] = useState(displayName);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const submitting = useRef(false);
-  const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-
-  useEffect(() => { setName(displayName); }, [displayName]);
-
-  async function saveProfile() {
-    if (submitting.current || profileSaving) return;
-    setSaved(false);
-    setError(null);
-    const trimmed = name.trim();
-    if (trimmed.length < 2 || trimmed.length > 40) {
-      setError("Seu nome deve ter entre 2 e 40 caracteres.");
-      return;
-    }
-    submitting.current = true;
-    Keyboard.dismiss();
-    try {
-      await updateProfile(trimmed);
-      setName(trimmed);
-      setSaved(true);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      submitting.current = false;
-    }
-  }
-
+  const { email, teams, teamsLoading, teamsError } = useAppState();
+  const initials = email?.charAt(0).toUpperCase();
   return (
     <Screen>
       <BrandHeader />
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <PageHeading eyebrow="SUA CONTA" title="Perfil" subtitle="Seu nome, sua coleção, seu jeito de jogar." />
+          <PageHeading eyebrow="SUA CONTA" title="Perfil" subtitle="Sua conta e sua coleção." />
 
           <View style={styles.identity}>
-            <View style={styles.avatar} accessible accessibilityRole="image" accessibilityLabel={`Avatar de ${displayName}`}>
+            <View style={styles.avatar} accessible accessibilityRole="image" accessibilityLabel={"Conta PokeTeam"}>
               <Text style={styles.initials}>{initials || "T"}</Text>
             </View>
             <View style={styles.identityText}>
-              <Text style={styles.name}>{displayName}</Text>
+              <Text style={styles.name}>Minha conta</Text>
               <Text style={styles.caption}>Treinador PokeTeam</Text>
             </View>
           </View>
@@ -70,38 +38,11 @@ export default function Perfil() {
               <View style={styles.sectionIcon}><Icon name="user" size={20} color={colors.navy} /></View>
               <Text style={styles.sectionTitle}>Informações pessoais</Text>
             </View>
-            <Field
-              label="Nome de exibição"
-              accessibilityLabel="Nome de exibição"
-              value={name}
-              onChangeText={(value) => { setName(value); setSaved(false); setError(null); }}
-              editable={!profileSaving}
-              autoCapitalize="words"
-              autoComplete="name"
-              maxLength={40}
-              returnKeyType="done"
-              onSubmitEditing={() => void saveProfile()}
-            />
-            <Text style={styles.hint}>É assim que vamos chamar você por aqui.</Text>
             <View style={styles.emailBlock}>
               <Text style={styles.fieldLabel}>Email da conta</Text>
               <Text selectable style={styles.email}>{email}</Text>
               <Text style={styles.hint}>Seu email é usado para entrar na conta.</Text>
             </View>
-            <RequestStatus error={error} />
-            {saved && (
-              <View style={styles.success} accessibilityLiveRegion="polite">
-                <Icon name="check" size={18} color={colors.success} />
-                <Text style={styles.successText}>Perfil atualizado.</Text>
-              </View>
-            )}
-            <Button
-              title="Salvar alterações"
-              icon="check"
-              onPress={() => void saveProfile()}
-              loading={profileSaving}
-              disabled={profileSaving || name.trim() === displayName}
-            />
           </View>
 
           <View style={styles.collection}>
