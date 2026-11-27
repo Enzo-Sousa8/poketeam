@@ -18,3 +18,12 @@ expo-env.d.ts
 *firebase-adminsdk*.json
 firebase-debug.log
 firestore-debug.log
+
+# Banco local descontinuado; não incluir no APK
+/server/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/android/
+/ios/
+*.apk
