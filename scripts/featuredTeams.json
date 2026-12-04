@@ -1,0 +1,107 @@
+[
+  {
+    "id": "popular-1",
+    "name": "Psychic Balance",
+    "category": "popular",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      65,
+      103,
+      121,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "popular-2",
+    "name": "Physical Balance",
+    "category": "popular",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      124,
+      121,
+      112,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "popular-3",
+    "name": "Double Sleep",
+    "category": "popular",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      94,
+      103,
+      121,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "popular-4",
+    "name": "Defensive Control",
+    "category": "popular",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      121,
+      103,
+      91,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "anti-meta-1",
+    "name": "Slowbro Setup",
+    "category": "antiMeta",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      65,
+      103,
+      80,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "anti-meta-2",
+    "name": "Electric Counter",
+    "category": "antiMeta",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      121,
+      91,
+      135,
+      113,
+      143,
+      128
+    ]
+  },
+  {
+    "id": "anti-meta-3",
+    "name": "Pinsir Surprise",
+    "category": "antiMeta",
+    "generation": 1,
+    "format": "RBY OU",
+    "pokemonIds": [
+      124,
+      121,
+      127,
+      113,
+      143,
+      128
+    ]
+  }
+]

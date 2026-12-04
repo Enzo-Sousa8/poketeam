@@ -1,5 +1,6 @@
 import { PropsWithChildren, useEffect, useRef } from "react";
-import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
+import { AccessibilityInfo, Animated, Platform, StyleSheet } from "react-native";
+import { colors } from "@/constants/theme";
 import { useIsFocused } from "expo-router";
 
 export function Screen({ children }: PropsWithChildren) {
@@ -12,9 +13,9 @@ export function Screen({ children }: PropsWithChildren) {
       Animated.timing(opacity, {
         toValue: 1,
         duration: reduced ? 0 : 180,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start();
-    });
+    }).catch(() => { if (!disposed) opacity.setValue(1); });
     return () => {
       disposed = true;
       opacity.stopAnimation();
@@ -33,5 +34,5 @@ export function Screen({ children }: PropsWithChildren) {
   );
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#fff" },
+  screen: { flex: 1, backgroundColor: colors.background },
 });

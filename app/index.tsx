@@ -1,211 +1,250 @@
-import { ComponentRef, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Image,
   ImageBackground,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { Redirect, router } from "expo-router";
-import { colors, fonts } from "@/constants/theme";
+import { Redirect } from "expo-router";
 import { useDesign } from "@/hooks/useDesign";
 import { useAppState } from "@/hooks/useAppState";
+import { colors, fonts } from "@/constants/theme";
 
 export default function Login() {
   const { scale: s, height } = useDesign();
   const { email: session, signIn } = useAppState();
-  const [email, setEmail] = useState("Jiaramartins@email.com");
-  const [password, setPassword] = useState("123456");
-  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+
   if (session) return <Redirect href="/home" />;
-  function enter() {
-    if (email.trim() && password) {
-      signIn(email);
-      router.replace("/home");
+
+  async function submit() {
+    if (pending.current) return;
+    setError(false);
+    if (!email.trim() || !password) {
+      setError(true);
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    Keyboard.dismiss();
+    try {
+      await signIn(email.trim(), password, mode);
+    } catch {
+      setError(true);
+    } finally {
+      pending.current = false;
+      setBusy(false);
     }
   }
+
+  const field = {
+    height: 55 * s,
+    borderRadius: 20 * s,
+    backgroundColor: "#d2d2d2",
+    fontFamily: fonts.regular,
+    fontSize: 16 * s,
+    paddingHorizontal: 24 * s,
+    color: colors.dark,
+  };
+
+  const label = {
+    fontFamily: fonts.regular,
+    fontSize: 12 * s,
+    letterSpacing: 1.6 * s,
+    color: colors.dark,
+    marginLeft: 3 * s,
+    marginBottom: 2 * s,
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={styles.fill}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <ImageBackground
+      source={require("../assets/images/gradient.png")}
+      resizeMode="stretch"
+      style={{ flex: 1, backgroundColor: colors.red }}
     >
-      <ImageBackground
-        source={require("../assets/images/gradient.png")}
-        resizeMode="stretch"
-        style={styles.fill}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ minHeight: height }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: "center", paddingVertical: 41 * s }}
         >
           <View
-            style={[
-              styles.panel,
-              {
-                marginHorizontal: 30 * s,
-                marginVertical: 42 * s,
-                borderRadius: 58 * s,
-                minHeight: Math.max(812 * s, height - 84 * s),
-                borderWidth: 3 * s,
-              },
-            ]}
+            style={{
+              width: 356 * s,
+              minHeight: Math.max(690 * s, height - 82 * s),
+              borderWidth: 3 * s,
+              borderColor: "#000",
+              borderRadius: 56 * s,
+              backgroundColor: colors.white,
+              alignItems: "center",
+              paddingHorizontal: 28 * s,
+              paddingTop: 19 * s,
+              paddingBottom: 70 * s,
+            }}
           >
             <Image
               source={require("../assets/images/logo-login.png")}
-              accessibilityLabel="PokeTeam"
-              style={{
-                width: 146 * s,
-                height: 146 * s,
-                alignSelf: "center",
-                marginTop: 20 * s,
-              }}
+              resizeMode="contain"
+              style={{ width: 146 * s, height: 146 * s }}
             />
             <Text
-              maxFontSizeMultiplier={1.15}
-              style={[
-                styles.bold,
-                {
-                  fontSize: 47.65 * s,
-                  textAlign: "center",
-                  marginTop: 14 * s,
-                  lineHeight: 72 * s,
-                },
-              ]}
+              allowFontScaling={false}
+              style={{
+                fontFamily: fonts.bold,
+                fontSize: 46 * s,
+                color: colors.text,
+                marginTop: 17 * s,
+                letterSpacing: -1 * s,
+              }}
             >
               PokeTeam
             </Text>
-            <Text
-              maxFontSizeMultiplier={1.15}
-              style={[
-                styles.bold,
-                {
-                  fontSize: 47.65 * s,
-                  textAlign: "center",
-                  marginTop: 98 * s,
-                  lineHeight: 72 * s,
-                },
-              ]}
+
+            <View style={{ flex: 1, minHeight: 75 * s }} />
+
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 6 * s,
+                width: 330 * s,
+              }}
             >
-              Entrar / Criar
-            </Text>
-            <View style={{ marginHorizontal: 29 * s, marginTop: 38 * s }}>
-              <Text
-                nativeID="email-label"
-                style={[
-                  styles.label,
-                  { fontSize: 12.4 * s, letterSpacing: 1.5 * s },
-                ]}
-              >
-                EMAIL
-              </Text>
-              <TextInput
-                accessibilityLabel="Email"
-                aria-labelledby="email-label"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                style={[
-                  styles.input,
-                  {
-                    height: 55 * s,
-                    borderRadius: 20 * s,
-                    paddingHorizontal: 23 * s,
-                    fontSize: 16.14 * s,
-                    marginTop: 5 * s,
-                  },
-                ]}
-              />
-              <Text
-                nativeID="password-label"
-                style={[
-                  styles.label,
-                  {
-                    fontSize: 12.4 * s,
-                    letterSpacing: 1.5 * s,
-                    marginTop: 8 * s,
-                  },
-                ]}
-              >
-                SENHA
-              </Text>
-              <TextInput
-                ref={passwordRef}
-                accessibilityLabel="Senha"
-                aria-labelledby="password-label"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                returnKeyType="go"
-                onSubmitEditing={enter}
-                style={[
-                  styles.input,
-                  {
-                    height: 55 * s,
-                    borderRadius: 20 * s,
-                    paddingHorizontal: 23 * s,
-                    fontSize: 16.14 * s,
-                    marginTop: 5 * s,
-                  },
-                ]}
-              />
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Entrar"
-                disabled={!email.trim() || !password}
-                onPress={enter}
-                style={({ pressed }) => [
-                  styles.enter,
-                  {
-                    marginHorizontal: 11 * s,
-                    marginTop: 32 * s,
-                    height: 46 * s,
-                    borderRadius: 6 * s,
-                    opacity: pressed ? 0.75 : 1,
-                  },
-                ]}
+                disabled={busy}
+                onPress={() => { setMode("login"); setError(false); }}
               >
                 <Text
+                  allowFontScaling={false}
                   style={{
-                    fontFamily: fonts.semibold,
-                    fontSize: 14.47 * s,
-                    color: colors.white,
+                    fontFamily: fonts.bold,
+                    fontSize: 45 * s,
+                    color: mode === "login" ? colors.red : colors.text,
+                    letterSpacing: -1.7 * s,
+                    textDecorationLine: mode === "login" ? "underline" : "none",
                   }}
                 >
                   Entrar
                 </Text>
               </Pressable>
+              <Text
+                allowFontScaling={false}
+                style={{ fontFamily: fonts.bold, fontSize: 45 * s, color: colors.text }}
+              >
+                {" / "}
+              </Text>
+              <Pressable
+                disabled={busy}
+                onPress={() => { setMode("register"); setError(false); }}
+              >
+                <Text
+                  allowFontScaling={false}
+                  style={{
+                    fontFamily: fonts.bold,
+                    fontSize: 45 * s,
+                    color: mode === "register" ? colors.red : colors.text,
+                    letterSpacing: -1.7 * s,
+                    textDecorationLine: mode === "register" ? "underline" : "none",
+                  }}
+                >
+                  Criar
+                </Text>
+              </Pressable>
             </View>
+
+            <Text
+              style={{
+                fontFamily: fonts.regular,
+                fontSize: 12 * s,
+                color: colors.dark,
+                textAlign: "center",
+                marginBottom: 18 * s,
+              }}
+            >
+              {mode === "login"
+                ? "Toque em Criar para cadastrar uma conta."
+                : "Cadastro: informe um email e uma senha de 6 ou mais caracteres."}
+            </Text>
+
+            <View style={{ width: "100%" }}>
+              <Text style={label}>EMAIL</Text>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                editable={!busy}
+                placeholder="Seu email"
+                placeholderTextColor="#666"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                autoCorrect={false}
+                style={field}
+              />
+              <View style={{ height: 9 * s }} />
+              <Text style={label}>SENHA</Text>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                editable={!busy}
+                placeholder="******"
+                placeholderTextColor="#666"
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                onSubmitEditing={() => void submit()}
+                style={field}
+              />
+              {error && (
+                <Text
+                  style={{
+                    fontFamily: fonts.regular,
+                    color: colors.red,
+                    textAlign: "center",
+                    fontSize: 13 * s,
+                    marginTop: 8 * s,
+                  }}
+                >
+                  Algo deu errado. Tente novamente.
+                </Text>
+              )}
+              <Pressable
+                disabled={busy}
+                onPress={() => void submit()}
+                style={{
+                  height: 48 * s,
+                  marginHorizontal: 11 * s,
+                  marginTop: 32 * s,
+                  backgroundColor: colors.red,
+                  borderRadius: 9 * s,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: busy ? 0.6 : 1,
+                }}
+              >
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 14 * s, color: "#fff" }}>
+                  Entrar
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={{ flex: 0.65, minHeight: 15 * s }} />
           </View>
         </ScrollView>
-      </ImageBackground>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  panel: { backgroundColor: colors.white, borderColor: colors.black },
-  bold: { fontFamily: fonts.bold, color: colors.text },
-  label: { fontFamily: fonts.regular, color: colors.dark },
-  input: {
-    backgroundColor: colors.gray,
-    fontFamily: fonts.regular,
-    color: "#545454",
-    paddingVertical: 0,
-  },
-  enter: {
-    backgroundColor: colors.red,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-});

@@ -8,6 +8,8 @@ import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppStateProvider } from "@/hooks/useAppState";
+import { colors } from "@/constants/theme";
+import { SessionGate } from "@/components/SessionGate";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -31,22 +33,20 @@ export default function RootLayout() {
             style={styles.root}
             edges={["top", "bottom", "left", "right"]}
           >
-            <View style={styles.frame}>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: "#fff" },
-                  animation: "fade",
-                }}
-              >
-                <Stack.Screen name="index" />
-                <Stack.Screen name="(drawer)" />
-                <Stack.Screen
-                  name="sobre"
-                  options={{ animation: "slide_from_right" }}
-                />
-                <Stack.Screen name="+not-found" />
-              </Stack>
+            <View nativeID="poketeam-app" style={styles.frame}>
+              <SessionGate>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                    animation: "fade",
+                  }}
+                >
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(drawer)" />
+                  <Stack.Screen name="+not-found" />
+                </Stack>
+              </SessionGate>
             </View>
           </SafeAreaView>
         </AppStateProvider>
@@ -55,6 +55,6 @@ export default function RootLayout() {
   );
 }
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fff" },
-  frame: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center" },
+  root: { flex: 1, backgroundColor: colors.background },
+  frame: { flex: 1, width: "100%", maxWidth: 414, alignSelf: "center" },
 });

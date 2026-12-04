@@ -1,147 +1,157 @@
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { router, useNavigation } from "expo-router";
+import { useState } from "react";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Screen } from "@/components/Screen";
+import { PrototypeFooter } from "@/components/BottomNavigation";
 import { colors, fonts } from "@/constants/theme";
 import { useDesign } from "@/hooks/useDesign";
 import { useAppState } from "@/hooks/useAppState";
-import { Screen } from "@/components/Screen";
 
 export default function Home() {
   const { scale: s, height } = useDesign();
-  const navigation = useNavigation();
-  const { signOut } = useAppState();
+  const { signOut, startNewTeam } = useAppState();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function leave() {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await signOut();
+      router.replace("/");
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Screen>
       <ScrollView
         contentContainerStyle={{
-          minHeight: Math.max(height, 896 * s),
+          flexGrow: 1,
           alignItems: "center",
+          minHeight: Math.max(650 * s, height - 101 * s),
+          paddingBottom: 15 * s,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Abrir menu lateral"
-          onPress={() => navigation.dispatch({ type: "OPEN_DRAWER" })}
-          style={{ marginTop: 53 * s }}
-        >
+        <View style={{ alignItems: "center", marginTop: 35 * s }}>
           <Image
             source={require("../../assets/images/logo-red.png")}
+            resizeMode="contain"
             style={{ width: 210 * s, height: 210 * s }}
           />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sobre o PokeTeam"
-          onPress={() => router.push("/sobre")}
-        >
           <Text
-            maxFontSizeMultiplier={1.15}
-            style={[
-              styles.brand,
-              { fontSize: 68.39 * s, lineHeight: 103 * s, marginTop: 19 * s },
-            ]}
+            allowFontScaling={false}
+            style={{
+              fontFamily: fonts.bold,
+              fontSize: 65 * s,
+              color: colors.text,
+              letterSpacing: -2 * s,
+              marginTop: 16 * s,
+            }}
           >
             PokeTeam
           </Text>
-        </Pressable>
+        </View>
+
+        <View style={{ flex: 1, minHeight: 36 * s }} />
+
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Times"
-          onPress={() => router.push("/times")}
-          style={({ pressed }) => [
-            styles.action,
-            {
-              width: 330 * s,
-              height: 94 * s,
-              borderRadius: 50 * s,
-              borderWidth: 4 * s,
-              backgroundColor: colors.purple,
-              marginTop: 73 * s,
-              opacity: pressed ? 0.8 : 1,
-            },
-          ]}
+          onPress={() => router.navigate("/times")}
+          style={{
+            width: 330 * s,
+            height: 92 * s,
+            borderRadius: 50 * s,
+            borderWidth: 4 * s,
+            borderColor: colors.gray,
+            backgroundColor: colors.purple,
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 16 * s,
+          }}
         >
           <Image
             source={require("../../assets/images/icon-teams.png")}
-            style={{ width: 87 * s, height: 61 * s, marginLeft: 16 * s }}
             resizeMode="contain"
+            style={{ width: 85 * s, height: 64 * s }}
           />
           <Text
-            style={[
-              styles.actionLabel,
-              { fontSize: 36.42 * s, color: colors.coral, marginLeft: 49 * s },
-            ]}
+            allowFontScaling={false}
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontFamily: fonts.bold,
+              fontSize: 36 * s,
+              color: colors.coral,
+            }}
           >
             Times
           </Text>
         </Pressable>
+
+        <View style={{ height: 48 * s }} />
+
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Criar"
-          onPress={() => router.push("/criar")}
-          style={({ pressed }) => [
-            styles.action,
-            {
-              width: 330 * s,
-              height: 94 * s,
-              borderRadius: 50 * s,
-              borderWidth: 4 * s,
-              backgroundColor: colors.black,
-              marginTop: 59 * s,
-              opacity: pressed ? 0.8 : 1,
-            },
-          ]}
+          onPress={() => { startNewTeam(); router.navigate("/criar"); }}
+          style={{
+            width: 330 * s,
+            height: 92 * s,
+            borderRadius: 50 * s,
+            borderWidth: 4 * s,
+            borderColor: colors.gray,
+            backgroundColor: "#000",
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 22 * s,
+          }}
         >
           <Image
             source={require("../../assets/images/icon-pencil.png")}
-            style={{ width: 62 * s, height: 65 * s, marginLeft: 31 * s }}
             resizeMode="contain"
+            style={{ width: 63 * s, height: 63 * s }}
           />
           <Text
-            style={[
-              styles.actionLabel,
-              { fontSize: 36.42 * s, color: colors.yellow, marginLeft: 69 * s },
-            ]}
+            allowFontScaling={false}
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontFamily: fonts.bold,
+              fontSize: 36 * s,
+              color: colors.yellow,
+            }}
           >
             Criar
           </Text>
         </Pressable>
+
+        <View style={{ flex: 1, minHeight: 25 * s }} />
+
+        {error && (
+          <Text style={{ color: colors.red }}>Algo deu errado.</Text>
+        )}
+
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sair"
-          onPress={() => {
-            signOut();
-            router.replace("/");
-          }}
-          style={{ marginTop: 79 * s, minHeight: 48 }}
+          disabled={busy}
+          onPress={() => void leave()}
+          style={{ padding: 10 * s }}
         >
-          <Text style={[styles.exit, { fontSize: 36.42 * s }]}>Sair</Text>
+          <Text
+            allowFontScaling={false}
+            style={{
+              fontFamily: fonts.regular,
+              fontSize: 34 * s,
+              color: colors.red,
+              textDecorationLine: "underline",
+            }}
+          >
+            Sair
+          </Text>
         </Pressable>
       </ScrollView>
+      <PrototypeFooter />
     </Screen>
   );
 }
-const styles = StyleSheet.create({
-  brand: {
-    fontFamily: fonts.bold,
-    color: colors.text,
-    includeFontPadding: false,
-  },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderColor: colors.border,
-  },
-  actionLabel: { fontFamily: fonts.bold, includeFontPadding: false },
-  exit: {
-    fontFamily: fonts.regular,
-    color: colors.red,
-    textDecorationLine: "underline",
-  },
-});

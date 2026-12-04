@@ -1,96 +1,80 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { BottomTabBarProps } from "expo-router/js-tabs";
+import { Image, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { colors, fonts } from "@/constants/theme";
 import { useDesign } from "@/hooks/useDesign";
+import { useAppState } from "@/hooks/useAppState";
 
-export function BottomNavigation({ state }: BottomTabBarProps) {
+export function PrototypeFooter({ onTimes, onCreate }: { onTimes?: () => void; onCreate?: () => void }) {
   const { scale: s } = useDesign();
-  return (
-    <View style={[styles.bar, { height: 101 * s }]}>
+  const { email } = useAppState();
+
+  const buttons = [
+    { label: "Times montados", action: onTimes ?? (() => router.navigate("/times")) },
+    { label: "Montar times", action: onCreate ?? (() => router.navigate("/criar")) },
+  ];
+
+  function renderButton(i: number) {
+    return (
       <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Times montados"
-        accessibilityState={{
-          selected: state.routes[state.index]?.name === "meus-times",
+        disabled={!email}
+        onPress={buttons[i].action}
+        style={{
+          width: 146 * s,
+          height: 42 * s,
+          borderRadius: 24 * s,
+          backgroundColor: colors.red,
+          alignItems: "center",
+          justifyContent: "center",
         }}
-        onPress={() => router.navigate("/meus-times")}
-        style={[
-          styles.pill,
-          {
-            left: 7 * s,
-            width: 145 * s,
-            top: 30 * s,
-            height: 41 * s,
-            borderRadius: 24 * s,
-          },
-        ]}
       >
         <Text
-          maxFontSizeMultiplier={1.2}
-          style={[styles.label, { fontSize: 16 * s }]}
+          allowFontScaling={false}
+          style={{ fontFamily: fonts.tab, fontSize: 16 * s, color: "#fff" }}
         >
-          Times montados
+          {buttons[i].label}
         </Text>
       </Pressable>
+    );
+  }
+
+  return (
+    <View
+      style={{
+        height: 101 * s,
+        backgroundColor: colors.dark,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 7 * s,
+      }}
+    >
+      {renderButton(0)}
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Página inicial"
-        onPress={() => router.replace("/home")}
-        style={{
-          position: "absolute",
-          left: 162 * s,
-          top: 7 * s,
-          width: 90 * s,
-          height: 87 * s,
-        }}
+        disabled={!email}
+        onPress={() => router.navigate("/home")}
+        style={({ pressed }) => ({ width: 88 * s, height: 88 * s, opacity: pressed ? 0.7 : 1 })}
       >
         <Image
           source={require("../assets/images/tab-pokeball.png")}
-          style={styles.image}
+          resizeMode="contain"
+          style={{ width: 88 * s, height: 88 * s }}
         />
       </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Montar times"
-        accessibilityState={{
-          selected: state.routes[state.index]?.name === "criar",
-        }}
-        onPress={() => router.navigate("/criar")}
-        style={[
-          styles.pill,
-          {
-            right: 7 * s,
-            width: 145 * s,
-            top: 30 * s,
-            height: 41 * s,
-            borderRadius: 24 * s,
-          },
-        ]}
-      >
-        <Text
-          maxFontSizeMultiplier={1.2}
-          style={[styles.label, { fontSize: 16 * s }]}
-        >
-          Montar times
-        </Text>
-      </Pressable>
+      {renderButton(1)}
     </View>
   );
 }
-const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.dark, flexShrink: 0 },
-  pill: {
-    position: "absolute",
-    backgroundColor: colors.red,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  label: {
-    fontFamily: fonts.tab,
-    color: colors.white,
-    includeFontPadding: false,
-  },
-  image: { width: "100%", height: "100%", resizeMode: "contain" },
-});
+
+export function BottomNavigation({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  function go(name: string) {
+    const route = state.routes.find(r => r.name === name);
+    if (!route) return;
+    const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+    if (!event.defaultPrevented && state.routes[state.index]?.key !== route.key) {
+      navigateToTab(route.key);
+    }
+  }
+
+  return <PrototypeFooter onTimes={() => go("times")} onCreate={() => go("criar")} />;
+}
