@@ -1,11 +1,5 @@
-
 import { initializeApp, getApps, getApp } from "firebase/app";
-
-import {
-  initializeAuth,
-  inMemoryPersistence,
-} from "firebase/auth";
-
+import { initializeAuth, inMemoryPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -17,14 +11,10 @@ const firebaseConfig = {
   appId: "1:962656195261:web:e667763446e8e2119bddd4",
 };
 
-const app = getApps().length > 0
-  ? getApp()
-  : initializeApp(firebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = initializeAuth(app, {
   persistence: inMemoryPersistence,
 });
 
 export const db = getFirestore(app);
-
-export default app;

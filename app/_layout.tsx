@@ -44,10 +44,6 @@ export default function RootLayout() {
                 >
                   <Stack.Screen name="index" />
                   <Stack.Screen name="(drawer)" />
-                  <Stack.Screen
-                    name="sobre"
-                    options={{ animation: "slide_from_right" }}
-                  />
                   <Stack.Screen name="+not-found" />
                 </Stack>
               </SessionGate>
